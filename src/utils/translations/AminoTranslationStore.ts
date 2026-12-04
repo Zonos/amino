@@ -353,6 +353,8 @@ const loadInternalAminoTranslations = async (
     switch (languageCode) {
       case 'ZH_CN':
         return (await import('./__amino__/strings/chinese.json')).default;
+      case 'EL':
+        return (await import('./__amino__/strings/greek.json')).default;
       case 'ES':
         return (await import('./__amino__/strings/spanish.json')).default;
       case 'FR':
