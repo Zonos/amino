@@ -8,6 +8,7 @@ export const supportedLanguages = [
   { code: 'DA', label: 'Danish', translatedLabel: 'dansk' },
   { code: 'DE', label: 'German', translatedLabel: 'Deutsche' },
   { code: 'EN', label: 'English', translatedLabel: 'English' },
+  { code: 'EL', label: 'Greek', translatedLabel: 'Ελληνικά' },
   { code: 'ES', label: 'Spanish', translatedLabel: 'Español' },
   { code: 'FR', label: 'French', translatedLabel: 'Français' },
   { code: 'ID', label: 'Indonesian', translatedLabel: 'bahasa Indonesia' },
