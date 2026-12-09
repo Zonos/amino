@@ -49,6 +49,8 @@ const groups = [
       { href: '/orders/returns', label: 'Returns' },
     ],
     label: 'Orders',
+    /* Like the dashboard's groups: the row itself is a link */
+    link: '/orders',
   },
   {
     icon: <TruckIcon />,
@@ -78,7 +80,11 @@ const SidebarDemo = ({
   defaultOpen,
   groupsOpen,
 }: DemoArgs) => (
-  <SidebarProvider defaultOpen={defaultOpen}>
+  <SidebarProvider
+    className="h-svh overflow-hidden"
+    cookiePrefix={false}
+    defaultOpen={defaultOpen}
+  >
     <Sidebar collapsible={collapsible}>
       <SidebarHeader>
         <SidebarMenu>
@@ -134,6 +140,7 @@ const SidebarDemo = ({
                 }
                 icon={group.icon}
                 label={group.label}
+                link={group.link ? <a href={`#${group.link}`} /> : undefined}
               >
                 {group.items.map(item => (
                   <SidebarMenuSubItem key={item.href}>
@@ -162,7 +169,7 @@ const SidebarDemo = ({
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>
-    <SidebarInset>
+    <SidebarInset className="overflow-y-auto">
       <header
         className="gap-amino-8 border-amino-subtle px-amino-16 flex h-12
           items-center border-b"
@@ -197,15 +204,22 @@ const meta: Meta<DemoArgs> = {
       description: {
         component: `Collapsible app sidebar (shadcn \`sidebar\`), mapped onto amino tokens.
 
-Wrap the app in \`SidebarProvider\`. It sets these CSS variables, which you can override through its \`style\` prop and use to position things against the sidebar (e.g. a fixed side panel):
+Wrap the app shell in \`SidebarProvider\`, including any panel positioned against the sidebar. It sets these CSS variables (the names match shadcn's):
 
+- \`--sidebar-width-current\`: the width the sidebar takes up right now (expanded, icon rail, or 0). Use it for \`left:\` offsets of fixed panels
 - \`--sidebar-width\`: expanded width in px; follows resizing. Set the start value with \`defaultWidth\` (232), bounds with \`minWidth\` (220) and \`maxWidth\` (360)
 - \`--sidebar-width-icon\`: icon-rail width, defaults to a 32px button plus padding (56px)
 - \`--sidebar-padding\`: horizontal padding of header, groups and footer, defaults to 12px
 
+The wrapper also carries \`data-state="expanded|collapsed"\`. For an app shell where only the main content scrolls (as here), pass \`className="h-svh overflow-hidden"\` to the provider and \`className="overflow-y-auto"\` to \`SidebarInset\`.
+
+\`SidebarMenuCollapsible\` takes a \`link\` element (e.g. \`<Link href="/orders" />\`) when the group's row should navigate; the chevron then toggles the group on its own. Drive \`open\` from the route to keep the current section open.
+
+The sidebar panel is \`position: fixed\`: render floating cards and popovers outside it or through a portal.
+
 Drag \`SidebarRail\` (the sidebar's edge) to resize; dragging below half of \`minWidth\` collapses it, and a click toggles it.
 
-The open state and width are saved in the \`sidebar_state\` and \`sidebar_width\` cookies; pass them to \`defaultOpen\` and \`defaultWidth\` to keep them across reloads.`,
+The open state and width are saved in the \`sidebar_state\` and \`sidebar_width\` cookies (rename with \`cookiePrefix\`, or \`false\` to save nothing). Restore them with \`<SidebarProvider {...getSidebarCookieState(document.cookie)}>\`. Cmd/Ctrl+B toggles; change or turn it off with \`keyboardShortcut\`.`,
       },
       source: { type: 'code' },
       story: { height: '520px', inline: false },

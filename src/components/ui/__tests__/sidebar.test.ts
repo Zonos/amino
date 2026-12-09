@@ -1,10 +1,15 @@
-import { createElement } from 'react';
+import { createElement, type ReactNode } from 'react';
 
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  getSidebarCookieState,
   Sidebar,
+  SidebarMenu,
+  SidebarMenuCollapsible,
+  SidebarMenuSubButton,
+  SidebarMenuSubItem,
   SidebarProvider,
   type SidebarProviderProps,
   SidebarRail,
@@ -15,7 +20,10 @@ import {
  * collects `**\/*.test.ts`. jsdom reports zero-sized rects, so the sidebar's
  * outer edge is at x = 0 and a pointer's clientX is the dragged width.
  */
-const renderSidebar = (props: Partial<SidebarProviderProps> = {}) => {
+const renderSidebar = (
+  props: Partial<SidebarProviderProps> = {},
+  content: ReactNode = null,
+) => {
   const view = render(
     createElement(
       SidebarProvider,
@@ -23,6 +31,7 @@ const renderSidebar = (props: Partial<SidebarProviderProps> = {}) => {
       createElement(
         Sidebar,
         { collapsible: 'icon' },
+        content,
         createElement(SidebarRail),
       ),
     ),
@@ -37,6 +46,7 @@ const renderSidebar = (props: Partial<SidebarProviderProps> = {}) => {
     '[data-slot="sidebar-rail"]',
   )!;
   return {
+    container: view.container,
     rail,
     state: () => sidebar.dataset.state,
     width: () => wrapper.style.getPropertyValue('--sidebar-width'),
@@ -50,7 +60,12 @@ const drag = (rail: HTMLElement, fromX: number, toX: number) => {
 };
 
 const clearCookies = () => {
-  for (const name of ['sidebar_state', 'sidebar_width']) {
+  for (const name of [
+    'sidebar_state',
+    'sidebar_width',
+    'left_state',
+    'left_width',
+  ]) {
     document.cookie = `${name}=; path=/; max-age=0`;
   }
 };
@@ -157,5 +172,100 @@ describe('Sidebar', () => {
 
     expect(state()).toBe('collapsed');
     expect(width()).toBe('280px');
+  });
+  it('saves under a custom cookie prefix, or not at all with false', () => {
+    const custom = renderSidebar({ cookiePrefix: 'left' });
+    drag(custom.rail, 232, 300);
+    expect(document.cookie).toContain('left_width=300');
+    expect(document.cookie).not.toContain('sidebar_width');
+    cleanup();
+    clearCookies();
+
+    const off = renderSidebar({ cookiePrefix: false });
+    drag(off.rail, 232, 60);
+    expect(off.state()).toBe('collapsed');
+    expect(document.cookie).toBe('');
+  });
+
+  it('ignores the shortcut in text fields and when turned off', () => {
+    const { container, state } = renderSidebar(
+      {},
+      createElement('input', { 'data-testid': 'field' }),
+    );
+    const field = container.querySelector('input')!;
+
+    fireEvent.keyDown(field, { ctrlKey: true, key: 'b' });
+    expect(state()).toBe('expanded');
+    cleanup();
+
+    const off = renderSidebar({ keyboardShortcut: false });
+    fireEvent.keyDown(window, { ctrlKey: true, key: 'b' });
+    expect(off.state()).toBe('expanded');
+  });
+
+  it('reads the saved state and width from a cookie string', () => {
+    expect(
+      getSidebarCookieState('a=1; sidebar_state=false; sidebar_width=280'),
+    ).toEqual({ defaultOpen: false, defaultWidth: 280 });
+    expect(getSidebarCookieState('left_state=true', 'left')).toEqual({
+      defaultOpen: true,
+      defaultWidth: undefined,
+    });
+    expect(getSidebarCookieState('sidebar_width=abc')).toEqual({
+      defaultOpen: undefined,
+      defaultWidth: undefined,
+    });
+  });
+
+  describe('SidebarMenuCollapsible', () => {
+    const group = (extra: Record<string, unknown> = {}) =>
+      createElement(
+        SidebarMenu,
+        null,
+        createElement(SidebarMenuCollapsible, {
+          children: createElement(
+            SidebarMenuSubItem,
+            null,
+            createElement(SidebarMenuSubButton, { href: '/quotes/new' }, 'New'),
+          ),
+          label: 'Quotes',
+          ...extra,
+        }),
+      );
+
+    it('renders a link row with a separate chevron button that toggles the group', () => {
+      const { container } = renderSidebar(
+        {},
+        group({ link: createElement('a', { href: '/quotes' }) }),
+      );
+      const row = container.querySelector('[data-sidebar="menu-button"]')!;
+      const chevron = container.querySelector<HTMLElement>(
+        '[data-sidebar="menu-action"]',
+      )!;
+
+      expect(row.tagName).toBe('A');
+      expect(row.getAttribute('href')).toBe('/quotes');
+      expect(row.textContent).toBe('Quotes');
+      expect(chevron.getAttribute('aria-label')).toBe('Quotes');
+      expect(chevron.getAttribute('aria-expanded')).toBe('false');
+
+      fireEvent.click(chevron);
+      expect(chevron.getAttribute('aria-expanded')).toBe('true');
+    });
+
+    it('expands the sidebar instead of toggling when clicked in the icon rail', () => {
+      const { container, state } = renderSidebar(
+        { defaultOpen: false },
+        group(),
+      );
+      const row = container.querySelector<HTMLElement>(
+        '[data-sidebar="menu-button"]',
+      )!;
+
+      fireEvent.click(row);
+
+      expect(state()).toBe('expanded');
+      expect(row.getAttribute('aria-expanded')).toBe('false');
+    });
   });
 });

@@ -34,30 +34,24 @@ import { useIsMobile } from 'src/utils/hooks/useIsMobile';
 import { translateAminoText } from 'src/utils/translations/__amino__/translateAminoText';
 import { useAminoTranslationStore } from 'src/utils/translations/AminoTranslationStore';
 
-/**
- * Cookie holding the desktop open state (`'true'` / `'false'`).
- * Read it on the server and pass it to `SidebarProvider`'s `defaultOpen` to
- * render the right state on first paint.
- */
-export const SIDEBAR_COOKIE_NAME = 'sidebar_state';
-/**
- * Cookie holding the desktop width in px, written when a resize ends.
- * Pass it to `SidebarProvider`'s `defaultWidth`.
- */
-export const SIDEBAR_WIDTH_COOKIE_NAME = 'sidebar_width';
+/** Default cookie prefix: the open state is `sidebar_state`, the width `sidebar_width`. */
+export const SIDEBAR_COOKIE_PREFIX = 'sidebar';
 export const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7;
-/** Toggles the sidebar with Cmd+key (macOS) or Ctrl+key. */
+/** Default key that toggles the sidebar with Cmd (macOS) or Ctrl. */
 export const SIDEBAR_KEYBOARD_SHORTCUT = 'b';
 
 /*
  * CSS variables set on the `SidebarProvider` wrapper. Anything rendered inside
- * the provider can use them to position itself against the sidebar, e.g.
- * `left: var(--sidebar-width)`.
+ * the provider can use them to position itself against the sidebar.
  *
- * --sidebar-width       expanded width in px (desktop); follows resizing
- * --sidebar-width-icon  width of the icon rail when `collapsible="icon"`
- * --sidebar-padding     horizontal padding of header, content groups and footer
+ * --sidebar-width          expanded width in px (desktop); follows resizing
+ * --sidebar-width-icon     width of the icon rail when `collapsible="icon"`
+ * --sidebar-width-current  width the sidebar takes up right now: the expanded
+ *                          width, the icon-rail width, or 0 when off-canvas or
+ *                          below 768px. Use this one for `left:` offsets.
+ * --sidebar-padding        horizontal padding of header, groups and footer
  *
+ * The names match shadcn's sidebar on purpose, so its docs and examples apply.
  * Override `--sidebar-width-icon` and `--sidebar-padding` through the
  * provider's `style` prop; set the width with `defaultWidth`.
  */
@@ -75,7 +69,57 @@ const SIDEBAR_PADDING = 'var(--amino-space-12)';
 const SIDEBAR_WIDTH_ICON =
   'calc(var(--amino-space-32) + 2 * var(--sidebar-padding))';
 
+const writeCookie = (name: string, value: string | number) => {
+  const secure = window.location.protocol === 'https:' ? '; Secure' : '';
+  document.cookie = `${name}=${value}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}; SameSite=Lax${secure}`;
+};
+
+/**
+ * Reads the saved open state and width from a cookie string, for
+ * `SidebarProvider`'s `defaultOpen` and `defaultWidth`. Values that are
+ * missing or invalid come back `undefined`, so the provider's defaults apply.
+ *
+ * @example Client-rendered app
+ * ```tsx
+ * <SidebarProvider {...getSidebarCookieState(document.cookie)}>
+ * ```
+ *
+ * @example Next.js server component
+ * ```tsx
+ * const saved = getSidebarCookieState((await cookies()).toString());
+ * ```
+ */
+export const getSidebarCookieState = (
+  cookieString: string,
+  cookiePrefix: string = SIDEBAR_COOKIE_PREFIX,
+): { defaultOpen?: boolean; defaultWidth?: number } => {
+  const read = (name: string) =>
+    cookieString
+      .split(';')
+      .map(part => part.trim())
+      .find(part => part.startsWith(`${name}=`))
+      ?.slice(name.length + 1);
+
+  const state = read(`${cookiePrefix}_state`);
+  const width = Number(read(`${cookiePrefix}_width`));
+  return {
+    defaultOpen:
+      state === 'true' ? true : state === 'false' ? false : undefined,
+    defaultWidth: Number.isFinite(width) && width > 0 ? width : undefined,
+  };
+};
+
+const isEditableTarget = (target: EventTarget | null): boolean =>
+  target instanceof HTMLElement &&
+  (target.isContentEditable ||
+    !!target.closest('input, textarea, select, [contenteditable="true"]'));
+
 type SidebarContextProps = {
+  /**
+   * Saves `width` (cookie and `onWidthChange`). The rail calls it when a
+   * drag ends.
+   */
+  commitWidth: (width: number) => void;
   isMobile: boolean;
   /** True while the rail is being dragged. */
   isResizing: boolean;
@@ -119,17 +163,30 @@ const useSidebarText = () => {
 
 export type SidebarProviderProps = React.ComponentProps<'div'> & {
   /**
-   * Initial desktop open state when uncontrolled. Pass the value of the
-   * `sidebar_state` cookie here to keep the state across reloads.
+   * Prefix of the cookies that save the open state (`<prefix>_state`) and
+   * width (`<prefix>_width`). Give each sidebar on a page its own prefix, or
+   * pass `false` to save nothing.
+   * @default 'sidebar'
+   */
+  cookiePrefix?: string | false;
+  /**
+   * Initial desktop open state when uncontrolled. Restore the saved value with
+   * `getSidebarCookieState`.
    * @default true
    */
   defaultOpen?: boolean;
   /**
-   * Initial expanded width in px. Pass the value of the `sidebar_width`
-   * cookie here to keep the width across reloads.
+   * Initial expanded width in px. Restore the saved value with
+   * `getSidebarCookieState`.
    * @default 232
    */
   defaultWidth?: number;
+  /**
+   * Key that toggles the sidebar together with Cmd (macOS) or Ctrl. Ignored
+   * while focus is in a text field. `false` turns the shortcut off.
+   * @default 'b'
+   */
+  keyboardShortcut?: string | false;
   /**
    * Largest width, in px, the rail can be dragged to.
    * @default 360
@@ -151,14 +208,16 @@ export type SidebarProviderProps = React.ComponentProps<'div'> & {
 
 /**
  * Holds the sidebar's open state and sets the sidebar CSS variables.
- * Wrap the whole app shell (sidebar and main content) in it.
+ * Wrap the whole app shell (sidebar, main content, and any panel positioned
+ * against the sidebar) in it.
+ *
+ * The page scrolls as a whole by default. For an app shell where only the
+ * main content scrolls, pass `className="h-svh overflow-hidden"` here and
+ * `className="overflow-y-auto"` to `SidebarInset`.
  *
  * @example
  * ```tsx
- * <SidebarProvider
- *   defaultOpen={cookies().get('sidebar_state')?.value !== 'false'}
- *   defaultWidth={Number(cookies().get('sidebar_width')?.value) || undefined}
- * >
+ * <SidebarProvider {...getSidebarCookieState(document.cookie)}>
  *   <Sidebar collapsible="icon">…</Sidebar>
  *   <SidebarInset>…</SidebarInset>
  * </SidebarProvider>
@@ -169,8 +228,10 @@ const SidebarProvider = React.forwardRef<HTMLDivElement, SidebarProviderProps>(
     {
       children,
       className,
+      cookiePrefix = SIDEBAR_COOKIE_PREFIX,
       defaultOpen = true,
       defaultWidth = SIDEBAR_DEFAULT_WIDTH,
+      keyboardShortcut = SIDEBAR_KEYBOARD_SHORTCUT,
       maxWidth = SIDEBAR_MAX_WIDTH,
       minWidth = SIDEBAR_MIN_WIDTH,
       onOpenChange: setOpenProp,
@@ -194,9 +255,11 @@ const SidebarProvider = React.forwardRef<HTMLDivElement, SidebarProviderProps>(
         } else {
           _setOpen(openState);
         }
-        document.cookie = `${SIDEBAR_COOKIE_NAME}=${openState}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`;
+        if (cookiePrefix) {
+          writeCookie(`${cookiePrefix}_state`, String(openState));
+        }
       },
-      [setOpenProp, open],
+      [cookiePrefix, setOpenProp, open],
     );
 
     const clampWidth = React.useCallback(
@@ -210,18 +273,17 @@ const SidebarProvider = React.forwardRef<HTMLDivElement, SidebarProviderProps>(
       [clampWidth],
     );
 
-    const [isResizing, _setIsResizing] = React.useState(false);
-    const widthRef = React.useRef(width);
-    widthRef.current = width;
-    const setIsResizing = React.useCallback(
-      (value: boolean) => {
-        _setIsResizing(value);
-        if (!value) {
-          document.cookie = `${SIDEBAR_WIDTH_COOKIE_NAME}=${widthRef.current}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`;
-          onWidthChange?.(widthRef.current);
+    const [isResizing, setIsResizing] = React.useState(false);
+    const commitWidth = React.useCallback(
+      (value: number) => {
+        const next = clampWidth(value);
+        _setWidth(next);
+        if (cookiePrefix) {
+          writeCookie(`${cookiePrefix}_width`, next);
         }
+        onWidthChange?.(next);
       },
-      [onWidthChange],
+      [clampWidth, cookiePrefix, onWidthChange],
     );
 
     const toggleSidebar = React.useCallback(() => {
@@ -233,10 +295,16 @@ const SidebarProvider = React.forwardRef<HTMLDivElement, SidebarProviderProps>(
     }, [isMobile, setOpen]);
 
     React.useEffect(() => {
+      if (!keyboardShortcut) {
+        return undefined;
+      }
       const handleKeyDown = (event: KeyboardEvent) => {
         if (
-          event.key === SIDEBAR_KEYBOARD_SHORTCUT &&
-          (event.metaKey || event.ctrlKey)
+          event.key === keyboardShortcut &&
+          (event.metaKey || event.ctrlKey) &&
+          !event.defaultPrevented &&
+          !event.repeat &&
+          !isEditableTarget(event.target)
         ) {
           event.preventDefault();
           toggleSidebar();
@@ -244,12 +312,13 @@ const SidebarProvider = React.forwardRef<HTMLDivElement, SidebarProviderProps>(
       };
       window.addEventListener('keydown', handleKeyDown);
       return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [toggleSidebar]);
+    }, [keyboardShortcut, toggleSidebar]);
 
     const state = open ? 'expanded' : 'collapsed';
 
     const contextValue = React.useMemo<SidebarContextProps>(
       () => ({
+        commitWidth,
         isMobile,
         isResizing,
         maxWidth,
@@ -265,13 +334,13 @@ const SidebarProvider = React.forwardRef<HTMLDivElement, SidebarProviderProps>(
         width,
       }),
       [
+        commitWidth,
         isMobile,
         isResizing,
         maxWidth,
         minWidth,
         open,
         openMobile,
-        setIsResizing,
         setOpen,
         setWidth,
         state,
@@ -282,28 +351,30 @@ const SidebarProvider = React.forwardRef<HTMLDivElement, SidebarProviderProps>(
 
     return (
       <SidebarContext.Provider value={contextValue}>
-        <TooltipProvider delayDuration={0}>
-          <div
-            ref={ref}
-            className={cn(
-              `group/sidebar-wrapper has-data-[variant=inset]:bg-sidebar flex
-              min-h-svh w-full data-resizing:cursor-col-resize
-              data-resizing:select-none`,
-              className,
-            )}
-            data-resizing={isResizing || undefined}
-            data-slot="sidebar-wrapper"
-            style={{
-              '--sidebar-padding': SIDEBAR_PADDING,
-              '--sidebar-width': `${width}px`,
-              '--sidebar-width-icon': SIDEBAR_WIDTH_ICON,
-              ...style,
-            }}
-            {...props}
-          >
-            {children}
-          </div>
-        </TooltipProvider>
+        <div
+          ref={ref}
+          className={cn(
+            `group/sidebar-wrapper has-data-[variant=inset]:bg-sidebar flex
+            min-h-svh w-full [--sidebar-width-current:var(--sidebar-width)]
+            data-resizing:cursor-col-resize data-resizing:select-none`,
+            `has-data-[collapsible=icon]:[--sidebar-width-current:var(--sidebar-width-icon)]
+            has-data-[collapsible=offcanvas]:[--sidebar-width-current:0px]
+            max-md:[--sidebar-width-current:0px]`,
+            className,
+          )}
+          data-resizing={isResizing || undefined}
+          data-slot="sidebar-wrapper"
+          data-state={state}
+          style={{
+            '--sidebar-padding': SIDEBAR_PADDING,
+            '--sidebar-width': `${width}px`,
+            '--sidebar-width-icon': SIDEBAR_WIDTH_ICON,
+            ...style,
+          }}
+          {...props}
+        >
+          {children}
+        </div>
       </SidebarContext.Provider>
     );
   },
@@ -333,6 +404,11 @@ export type SidebarProps = React.ComponentProps<'div'> & {
 /**
  * The sidebar panel. On mobile (below 768px) it renders inside a `Sheet`
  * opened by `SidebarTrigger`.
+ *
+ * On desktop the panel is `position: fixed`, full height, at `z-index: 10`
+ * (change it with `className`). That makes it the containing block for
+ * anything absolutely positioned inside it, so render floating cards,
+ * popovers and dialogs outside `<Sidebar>` or through a portal.
  */
 const Sidebar = React.forwardRef<HTMLDivElement, SidebarProps>(
   (
@@ -351,17 +427,20 @@ const Sidebar = React.forwardRef<HTMLDivElement, SidebarProps>(
 
     if (collapsible === 'none') {
       return (
-        <div
-          ref={ref}
-          className={cn(
-            'bg-sidebar flex h-full w-(--sidebar-width) flex-col text-gray-800',
-            className,
-          )}
-          data-slot="sidebar"
-          {...props}
-        >
-          {children}
-        </div>
+        <TooltipProvider delayDuration={0}>
+          <div
+            ref={ref}
+            className={cn(
+              `bg-sidebar flex h-full w-(--sidebar-width) flex-col
+              text-gray-800`,
+              className,
+            )}
+            data-slot="sidebar"
+            {...props}
+          >
+            {children}
+          </div>
+        </TooltipProvider>
       );
     }
 
@@ -388,63 +467,65 @@ const Sidebar = React.forwardRef<HTMLDivElement, SidebarProps>(
     }
 
     return (
-      <div
-        ref={ref}
-        className="group peer hidden text-gray-800 md:block"
-        data-collapsible={state === 'collapsed' ? collapsible : ''}
-        data-side={side}
-        data-slot="sidebar"
-        data-state={state}
-        data-variant={variant}
-      >
-        {/* Reserves the sidebar's width in the page flow */}
+      <TooltipProvider delayDuration={0}>
         <div
-          className={cn(
-            `relative w-(--sidebar-width) bg-transparent transition-[width]
-            duration-200 ease-linear in-data-resizing:transition-none`,
-            'group-data-[collapsible=offcanvas]:w-0',
-            'group-data-[side=right]:rotate-180',
-            variant === 'floating' || variant === 'inset'
-              ? 'group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4)))]'
-              : 'group-data-[collapsible=icon]:w-(--sidebar-width-icon)',
-          )}
-          data-slot="sidebar-gap"
-        />
-        <div
-          className={cn(
-            `fixed inset-y-0 z-10 hidden h-svh w-(--sidebar-width)
-            transition-[left,right,width] duration-200 ease-linear
-            in-data-resizing:transition-none md:flex`,
-            side === 'left'
-              ? `left-0
-                group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)]`
-              : `right-0
-                group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)]`,
-            variant === 'floating' || variant === 'inset'
-              ? `p-amino-8
-                group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4))+2px)]`
-              : `border-amino-subtle
-                group-data-[collapsible=icon]:w-(--sidebar-width-icon)
-                group-data-[side=left]:border-r
-                group-data-[side=right]:border-l`,
-            className,
-          )}
-          data-slot="sidebar-container"
-          {...props}
+          ref={ref}
+          className="group peer hidden text-gray-800 md:block"
+          data-collapsible={state === 'collapsed' ? collapsible : ''}
+          data-side={side}
+          data-slot="sidebar"
+          data-state={state}
+          data-variant={variant}
         >
+          {/* Reserves the sidebar's width in the page flow */}
           <div
-            className="bg-sidebar
-              group-data-[variant=floating]:border-amino-subtle
-              group-data-[variant=floating]:rounded-amino-8
-              group-data-[variant=floating]:shadow-amino-base flex h-full w-full
-              flex-col group-data-[variant=floating]:border"
-            data-sidebar="sidebar"
-            data-slot="sidebar-inner"
+            className={cn(
+              `relative w-(--sidebar-width) bg-transparent transition-[width]
+              duration-200 ease-linear in-data-resizing:transition-none`,
+              'group-data-[collapsible=offcanvas]:w-0',
+              'group-data-[side=right]:rotate-180',
+              variant === 'floating' || variant === 'inset'
+                ? 'group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4)))]'
+                : 'group-data-[collapsible=icon]:w-(--sidebar-width-icon)',
+            )}
+            data-slot="sidebar-gap"
+          />
+          <div
+            className={cn(
+              `fixed inset-y-0 z-10 hidden h-svh w-(--sidebar-width)
+              transition-[left,right,width] duration-200 ease-linear
+              in-data-resizing:transition-none md:flex`,
+              side === 'left'
+                ? `left-0
+                  group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)]`
+                : `right-0
+                  group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)]`,
+              variant === 'floating' || variant === 'inset'
+                ? `p-amino-8
+                  group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4))+2px)]`
+                : `border-amino-subtle
+                  group-data-[collapsible=icon]:w-(--sidebar-width-icon)
+                  group-data-[side=left]:border-r
+                  group-data-[side=right]:border-l`,
+              className,
+            )}
+            data-slot="sidebar-container"
+            {...props}
           >
-            {children}
+            <div
+              className="bg-sidebar
+                group-data-[variant=floating]:border-amino-subtle
+                group-data-[variant=floating]:rounded-amino-8
+                group-data-[variant=floating]:shadow-amino-base flex h-full
+                w-full flex-col group-data-[variant=floating]:border"
+              data-sidebar="sidebar"
+              data-slot="sidebar-inner"
+            >
+              {children}
+            </div>
           </div>
         </div>
-      </div>
+      </TooltipProvider>
     );
   },
 );
@@ -492,8 +573,15 @@ const SidebarRail = React.forwardRef<
   HTMLButtonElement,
   React.ComponentProps<'button'>
 >(({ className, onPointerDown, ...props }, ref) => {
-  const { minWidth, open, setIsResizing, setOpen, setWidth, toggleSidebar } =
-    useSidebar();
+  const {
+    commitWidth,
+    minWidth,
+    open,
+    setIsResizing,
+    setOpen,
+    setWidth,
+    toggleSidebar,
+  } = useSidebar();
   const text = useSidebarText();
 
   const handlePointerDown = (event: React.PointerEvent<HTMLButtonElement>) => {
@@ -515,6 +603,12 @@ const SidebarRail = React.forwardRef<
     const startX = event.clientX;
     let isOpen = open;
     let dragging = false;
+    let lastWidth: number | undefined;
+    /*
+     * Capture keeps the drag's events coming when the pointer crosses an
+     * iframe or leaves the window; losing capture ends the drag.
+     */
+    rail.setPointerCapture?.(event.pointerId);
 
     const handleMove = (moveEvent: PointerEvent) => {
       if (
@@ -536,17 +630,25 @@ const SidebarRail = React.forwardRef<
         setOpen(shouldOpen);
       }
       if (shouldOpen) {
+        lastWidth = next;
         setWidth(next);
       }
     };
 
-    const handleUp = () => {
+    const handleUp = (upEvent: Event) => {
       window.removeEventListener('pointermove', handleMove);
       window.removeEventListener('pointerup', handleUp);
       window.removeEventListener('pointercancel', handleUp);
+      rail.removeEventListener('lostpointercapture', handleUp);
+      if (rail.hasPointerCapture?.(event.pointerId)) {
+        rail.releasePointerCapture(event.pointerId);
+      }
       if (dragging) {
         setIsResizing(false);
-      } else {
+        if (isOpen && lastWidth !== undefined) {
+          commitWidth(lastWidth);
+        }
+      } else if (upEvent.type === 'pointerup') {
         toggleSidebar();
       }
     };
@@ -554,6 +656,7 @@ const SidebarRail = React.forwardRef<
     window.addEventListener('pointermove', handleMove);
     window.addEventListener('pointerup', handleUp);
     window.addEventListener('pointercancel', handleUp);
+    rail.addEventListener('lostpointercapture', handleUp);
   };
 
   return (
@@ -595,7 +698,8 @@ const SidebarInset = React.forwardRef<
   <main
     ref={ref}
     className={cn(
-      'bg-background relative flex w-full min-w-0 flex-1 flex-col',
+      `relative flex w-full min-w-0 flex-1 flex-col
+      bg-(--amino-page-background)`,
       `md:peer-data-[variant=inset]:m-amino-8
       md:peer-data-[variant=inset]:rounded-amino-12
       md:peer-data-[variant=inset]:shadow-amino-base
@@ -615,7 +719,10 @@ const SidebarInput = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <Input
     ref={ref}
-    className={cn('bg-background h-8 w-full shadow-none', className)}
+    className={cn(
+      'h-8 w-full bg-(--amino-page-background) shadow-none',
+      className,
+    )}
     data-sidebar="input"
     data-slot="sidebar-input"
     {...props}
@@ -717,11 +824,11 @@ const SidebarGroupLabel = React.forwardRef<
     <Comp
       ref={ref}
       className={cn(
-        `rounded-amino-6 px-amino-8 text-amino-s ring-ring [&>svg]:mr-amino-8
-        block h-8 shrink-0 truncate leading-8 font-medium text-gray-600
-        outline-hidden transition-[margin,opacity] duration-200 ease-linear
-        focus-visible:ring-2 [&>svg]:inline-block [&>svg]:size-4
-        [&>svg]:align-[-3px]`,
+        `rounded-amino-6 px-amino-8 text-amino-s [&>svg]:mr-amino-8 block h-8
+        shrink-0 truncate leading-8 font-medium text-gray-600
+        ring-(--amino-primary) outline-hidden transition-[margin,opacity]
+        duration-200 ease-linear focus-visible:ring-2 [&>svg]:inline-block
+        [&>svg]:size-4 [&>svg]:align-[-3px]`,
         `group-data-[collapsible=icon]:-mt-8
         group-data-[collapsible=icon]:opacity-0`,
         className,
@@ -744,9 +851,9 @@ const SidebarGroupAction = React.forwardRef<
     <Comp
       ref={ref}
       className={cn(
-        `rounded-amino-6 ring-ring hover:bg-hover hover:text-gray-1000 absolute
-        top-3.5 right-[calc(var(--sidebar-padding)+--spacing(1))] flex
-        aspect-square w-5 items-center justify-center p-0 text-gray-600
+        `rounded-amino-6 hover:bg-hover hover:text-gray-1000 absolute top-3.5
+        right-[calc(var(--sidebar-padding)+--spacing(1))] flex aspect-square w-5
+        items-center justify-center p-0 text-gray-600 ring-(--amino-primary)
         outline-hidden transition-transform focus-visible:ring-2 [&>svg]:size-4
         [&>svg]:shrink-0`,
         /* Increases the hit area of the button on mobile */
@@ -815,7 +922,7 @@ SidebarMenuItem.displayName = 'SidebarMenuItem';
 const sidebarMenuButtonVariants = cva(
   `peer/menu-button flex w-full items-center gap-amino-8 overflow-hidden
   rounded-amino-6 px-amino-8 text-left font-medium text-gray-800 outline-hidden
-  ring-ring transition-[width,height,padding] hover:bg-hover hover:text-gray-1000
+  ring-(--amino-primary) transition-[width,height,padding] hover:bg-hover hover:text-gray-1000
   focus-visible:ring-2 active:bg-hover disabled:pointer-events-none
   disabled:opacity-50 group-has-data-[sidebar=menu-action]/menu-item:pr-8
   aria-disabled:pointer-events-none aria-disabled:opacity-50
@@ -839,7 +946,7 @@ const sidebarMenuButtonVariants = cva(
       variant: {
         default: '',
         outline:
-          'bg-background shadow-[0_0_0_1px_var(--amino-border-color)] hover:shadow-[0_0_0_1px_var(--amino-gray-200)]',
+          'bg-(--amino-page-background) shadow-[0_0_0_1px_var(--amino-border-color)] hover:shadow-[0_0_0_1px_var(--amino-gray-200)]',
       },
     },
   },
@@ -931,10 +1038,10 @@ const SidebarMenuAction = React.forwardRef<
     <Comp
       ref={ref}
       className={cn(
-        `rounded-amino-6 ring-ring hover:bg-hover hover:text-gray-1000 absolute
-        top-1.5 right-1 flex aspect-square w-5 items-center justify-center p-0
-        text-gray-600 outline-hidden transition-transform focus-visible:ring-2
-        [&>svg]:size-4 [&>svg]:shrink-0`,
+        `rounded-amino-6 hover:bg-hover hover:text-gray-1000 absolute top-1.5
+        right-1 flex aspect-square w-5 items-center justify-center p-0
+        text-gray-600 ring-(--amino-primary) outline-hidden transition-transform
+        focus-visible:ring-2 [&>svg]:size-4 [&>svg]:shrink-0`,
         /* Increases the hit area of the button on mobile */
         'after:absolute after:-inset-2 md:after:hidden',
         'peer-data-[size=sm]/menu-button:top-1',
@@ -984,10 +1091,13 @@ const SidebarMenuSkeleton = React.forwardRef<
   HTMLDivElement,
   React.ComponentProps<'div'> & { showIcon?: boolean }
 >(({ className, showIcon = false, ...props }, ref) => {
-  // Random width between 50 to 90%, fixed for the component's lifetime.
-  const [width] = React.useState(
-    () => `${Math.floor(Math.random() * 40) + 50}%`,
-  );
+  /*
+   * A width between 50% and 90% derived from the id, so it varies between
+   * skeletons but matches on the server and the client.
+   */
+  const id = React.useId();
+  const hash = [...id].reduce((sum, char) => sum + char.charCodeAt(0), 0);
+  const width = `${(hash % 41) + 50}%`;
 
   return (
     <div
@@ -1073,9 +1183,9 @@ const SidebarMenuSubButton = React.forwardRef<
       <Comp
         ref={ref}
         className={cn(
-          `gap-amino-8 rounded-amino-6 px-amino-8 ring-ring hover:bg-hover
-          active:bg-hover hover:text-gray-1000 flex h-7 min-w-0 items-center
-          overflow-hidden font-medium whitespace-nowrap text-gray-800
+          `gap-amino-8 rounded-amino-6 px-amino-8 hover:bg-hover active:bg-hover
+          hover:text-gray-1000 flex h-7 min-w-0 items-center overflow-hidden
+          font-medium whitespace-nowrap text-gray-800 ring-(--amino-primary)
           outline-hidden focus-visible:ring-2 disabled:pointer-events-none
           disabled:opacity-50 aria-disabled:pointer-events-none
           aria-disabled:opacity-50 [&>span]:min-w-0 [&>span]:truncate
@@ -1107,55 +1217,120 @@ export type SidebarMenuCollapsibleProps = Omit<
   icon?: React.ReactNode;
   /** Highlights the parent row, e.g. when one of its sub-items is the current page. */
   isActive?: boolean;
-  /** Parent row label. Also used as the icon-rail tooltip. */
-  label: string;
+  /** Parent row label. Can hold inline extras such as a "Beta" badge. */
+  label: React.ReactNode;
+  /**
+   * Renders the parent row as this element, e.g. `<Link href="/quotes" />`,
+   * so the row navigates. The icon and label become its children, and the
+   * chevron becomes a separate button that opens and closes the group.
+   * Without it, the whole row opens and closes the group.
+   */
+  link?: React.ReactElement<{ children?: React.ReactNode }>;
+  /**
+   * Icon-rail tooltip, and the accessible name of the chevron button.
+   * Defaults to `label` when it's a string.
+   */
+  tooltip?: string;
 };
+
+const chevronClassName = `size-4! transition-transform duration-200
+  group-data-[collapsible=icon]:hidden
+  group-data-[state=open]/collapsible:rotate-90`;
 
 /**
  * A menu item that opens a `SidebarMenuSub`. The chevron sits at the right of
  * the row and rotates when the group opens. Accepts `Collapsible` props:
- * `defaultOpen`, or `open` with `onOpenChange`.
+ * `defaultOpen`, or `open` with `onOpenChange` (e.g. open while the route is
+ * inside the group).
  *
- * In the icon rail only the parent's icon shows; its sub-items are hidden.
+ * In the icon rail the sub-items are hidden: a `link` row navigates, and a
+ * row without one expands the sidebar.
  *
- * @example
+ * @example Row that only opens the group
  * ```tsx
- * <SidebarMenu>
- *   <SidebarMenuCollapsible defaultOpen icon={<SettingsIcon />} label="Settings">
- *     <SidebarMenuSubItem>
- *       <SidebarMenuSubButton href="/settings/profile">Profile</SidebarMenuSubButton>
- *     </SidebarMenuSubItem>
- *   </SidebarMenuCollapsible>
- * </SidebarMenu>
+ * <SidebarMenuCollapsible defaultOpen icon={<SettingsIcon />} label="Settings">
+ *   <SidebarMenuSubItem>
+ *     <SidebarMenuSubButton href="/settings/profile">
+ *       <span>Profile</span>
+ *     </SidebarMenuSubButton>
+ *   </SidebarMenuSubItem>
+ * </SidebarMenuCollapsible>
+ * ```
+ *
+ * @example Row that is also a link, open while on its routes
+ * ```tsx
+ * <SidebarMenuCollapsible
+ *   icon={<QuoteIcon />}
+ *   isActive={pathname === '/quotes'}
+ *   label="Quotes"
+ *   link={<Link href="/quotes" />}
+ *   open={pathname.startsWith('/quotes')}
+ * >
+ *   …
+ * </SidebarMenuCollapsible>
  * ```
  */
 const SidebarMenuCollapsible = React.forwardRef<
   HTMLLIElement,
   SidebarMenuCollapsibleProps
->(({ children, className, icon, isActive, label, ...props }, ref) => (
-  <Collapsible
-    asChild
-    className={cn('group/collapsible', className)}
-    {...props}
-  >
-    <SidebarMenuItem ref={ref}>
-      <CollapsibleTrigger asChild>
-        <SidebarMenuButton isActive={isActive} tooltip={label}>
-          {icon}
-          <span>{label}</span>
-          <ChevronRightIcon
-            className="ml-auto size-4! transition-transform duration-200
-              group-data-[collapsible=icon]:hidden
-              group-data-[state=open]/collapsible:rotate-90"
-          />
-        </SidebarMenuButton>
-      </CollapsibleTrigger>
-      <CollapsibleContent>
-        <SidebarMenuSub>{children}</SidebarMenuSub>
-      </CollapsibleContent>
-    </SidebarMenuItem>
-  </Collapsible>
-));
+>(
+  (
+    { children, className, icon, isActive, label, link, tooltip, ...props },
+    ref,
+  ) => {
+    const { isMobile, setOpen, state } = useSidebar();
+    const name = tooltip ?? (typeof label === 'string' ? label : undefined);
+    const rowContent = (
+      <>
+        {icon}
+        <span>{label}</span>
+      </>
+    );
+
+    return (
+      <Collapsible
+        asChild
+        className={cn('group/collapsible', className)}
+        {...props}
+      >
+        <SidebarMenuItem ref={ref}>
+          {link ? (
+            <>
+              <SidebarMenuButton asChild isActive={isActive} tooltip={name}>
+                {React.cloneElement(link, undefined, rowContent)}
+              </SidebarMenuButton>
+              <CollapsibleTrigger asChild>
+                <SidebarMenuAction aria-label={name}>
+                  <ChevronRightIcon className={chevronClassName} />
+                </SidebarMenuAction>
+              </CollapsibleTrigger>
+            </>
+          ) : (
+            <CollapsibleTrigger asChild>
+              <SidebarMenuButton
+                isActive={isActive}
+                onClick={event => {
+                  /* Sub-items are hidden in the icon rail, so expand instead */
+                  if (state === 'collapsed' && !isMobile) {
+                    event.preventDefault();
+                    setOpen(true);
+                  }
+                }}
+                tooltip={name}
+              >
+                {rowContent}
+                <ChevronRightIcon className={cn('ml-auto', chevronClassName)} />
+              </SidebarMenuButton>
+            </CollapsibleTrigger>
+          )}
+          <CollapsibleContent>
+            <SidebarMenuSub>{children}</SidebarMenuSub>
+          </CollapsibleContent>
+        </SidebarMenuItem>
+      </Collapsible>
+    );
+  },
+);
 SidebarMenuCollapsible.displayName = 'SidebarMenuCollapsible';
 
 export {
