@@ -357,6 +357,12 @@ const loadInternalAminoTranslations = async (
         return (await import('./__amino__/strings/greek.json')).default;
       case 'ES':
         return (await import('./__amino__/strings/spanish.json')).default;
+      case 'ET':
+        return (await import('./__amino__/strings/estonian.json')).default;
+      case 'LT':
+        return (await import('./__amino__/strings/lithuanian.json')).default;
+      case 'LV':
+        return (await import('./__amino__/strings/latvian.json')).default;
       case 'FR':
         return (await import('./__amino__/strings/french.json')).default;
       case 'DE':
