@@ -7,6 +7,7 @@ import {
   getSidebarCookieState,
   Sidebar,
   SidebarMenu,
+  SidebarMenuButton,
   SidebarMenuCollapsible,
   SidebarMenuSubButton,
   SidebarMenuSubItem,
@@ -59,6 +60,18 @@ const drag = (rail: HTMLElement, fromX: number, toX: number) => {
   fireEvent.pointerUp(window, { clientX: toX });
 };
 
+const stubMatchMedia = (matches: boolean) =>
+  vi.stubGlobal(
+    'matchMedia',
+    (query: string) =>
+      ({
+        addEventListener: () => {},
+        matches,
+        media: query,
+        removeEventListener: () => {},
+      }) as unknown as MediaQueryList,
+  );
+
 const clearCookies = () => {
   for (const name of [
     'sidebar_state',
@@ -72,16 +85,7 @@ const clearCookies = () => {
 
 describe('Sidebar', () => {
   beforeEach(() => {
-    vi.stubGlobal(
-      'matchMedia',
-      (query: string) =>
-        ({
-          addEventListener: () => {},
-          matches: false,
-          media: query,
-          removeEventListener: () => {},
-        }) as unknown as MediaQueryList,
-    );
+    stubMatchMedia(false);
     clearCookies();
   });
 
@@ -215,6 +219,22 @@ describe('Sidebar', () => {
       defaultOpen: undefined,
       defaultWidth: undefined,
     });
+  });
+
+  it('renders and toggles the same way on small screens', () => {
+    stubMatchMedia(true);
+    const { container, rail, state } = renderSidebar(
+      {},
+      createElement(
+        SidebarMenu,
+        null,
+        createElement(SidebarMenuButton, { tooltip: 'Home' }, 'Home'),
+      ),
+    );
+
+    expect(container.textContent).toContain('Home');
+    drag(rail, 232, 232);
+    expect(state()).toBe('collapsed');
   });
 
   describe('SidebarMenuCollapsible', () => {

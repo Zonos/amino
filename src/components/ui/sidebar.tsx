@@ -13,12 +13,7 @@ import {
 } from 'src/components/ui/collapsible';
 import { Input } from 'src/components/ui/input';
 import { Separator } from 'src/components/ui/separator';
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from 'src/components/ui/sheet';
+import type {} from 'src/components/ui/sheet';
 import { Skeleton } from 'src/components/ui/skeleton';
 import {
   Tooltip,
@@ -63,7 +58,6 @@ const SIDEBAR_DEFAULT_WIDTH = 232;
  */
 const SIDEBAR_MIN_WIDTH = 220;
 const SIDEBAR_MAX_WIDTH = 360;
-const SIDEBAR_WIDTH_MOBILE = '288px';
 const SIDEBAR_PADDING = 'var(--amino-space-12)';
 /* A 32px menu button plus the padding on each side */
 const SIDEBAR_WIDTH_ICON =
@@ -120,16 +114,15 @@ type SidebarContextProps = {
    * drag ends.
    */
   commitWidth: (width: number) => void;
+  /** True below 768px. The sidebar renders the same; use it to adapt the app shell. */
   isMobile: boolean;
   /** True while the rail is being dragged. */
   isResizing: boolean;
   maxWidth: number;
   minWidth: number;
   open: boolean;
-  openMobile: boolean;
   setIsResizing: (isResizing: boolean) => void;
   setOpen: (open: boolean) => void;
-  setOpenMobile: (open: boolean) => void;
   /** Sets the expanded width, clamped to `minWidth`–`maxWidth`. */
   setWidth: (width: number) => void;
   state: 'expanded' | 'collapsed';
@@ -142,8 +135,7 @@ const SidebarContext = React.createContext<SidebarContextProps | null>(null);
 
 /**
  * Reads the nearest `SidebarProvider`'s state: `state`, `open`, `setOpen`,
- * `toggleSidebar`, `width`, `setWidth`, `isResizing`, `isMobile`,
- * `openMobile` and `setOpenMobile`.
+ * `toggleSidebar`, `width`, `setWidth`, `isResizing` and `isMobile`.
  */
 const useSidebar = (): SidebarContextProps => {
   const context = React.useContext(SidebarContext);
@@ -155,8 +147,9 @@ const useSidebar = (): SidebarContextProps => {
 
 const useSidebarText = () => {
   const languageCode = useAminoTranslationStore(s => s.currentLanguage);
+  /* Re-render when a language's strings finish loading */
+  useAminoTranslationStore(s => s.translations);
   return {
-    navigation: translateAminoText({ languageCode, text: 'Navigation' }),
     toggle: translateAminoText({ languageCode, text: 'Toggle sidebar' }),
   };
 };
@@ -243,7 +236,6 @@ const SidebarProvider = React.forwardRef<HTMLDivElement, SidebarProviderProps>(
     ref,
   ) => {
     const isMobile = useIsMobile();
-    const [openMobile, setOpenMobile] = React.useState(false);
 
     const [_open, _setOpen] = React.useState(defaultOpen);
     const open = openProp ?? _open;
@@ -286,13 +278,10 @@ const SidebarProvider = React.forwardRef<HTMLDivElement, SidebarProviderProps>(
       [clampWidth, cookiePrefix, onWidthChange],
     );
 
-    const toggleSidebar = React.useCallback(() => {
-      if (isMobile) {
-        setOpenMobile(prev => !prev);
-      } else {
-        setOpen(prev => !prev);
-      }
-    }, [isMobile, setOpen]);
+    const toggleSidebar = React.useCallback(
+      () => setOpen(prev => !prev),
+      [setOpen],
+    );
 
     React.useEffect(() => {
       if (!keyboardShortcut) {
@@ -324,10 +313,8 @@ const SidebarProvider = React.forwardRef<HTMLDivElement, SidebarProviderProps>(
         maxWidth,
         minWidth,
         open,
-        openMobile,
         setIsResizing,
         setOpen,
-        setOpenMobile,
         setWidth,
         state,
         toggleSidebar,
@@ -340,7 +327,6 @@ const SidebarProvider = React.forwardRef<HTMLDivElement, SidebarProviderProps>(
         maxWidth,
         minWidth,
         open,
-        openMobile,
         setOpen,
         setWidth,
         state,
@@ -358,8 +344,9 @@ const SidebarProvider = React.forwardRef<HTMLDivElement, SidebarProviderProps>(
             min-h-svh w-full [--sidebar-width-current:var(--sidebar-width)]
             data-resizing:cursor-col-resize data-resizing:select-none`,
             `has-data-[collapsible=icon]:[--sidebar-width-current:var(--sidebar-width-icon)]
-            has-data-[collapsible=offcanvas]:[--sidebar-width-current:0px]
-            max-md:[--sidebar-width-current:0px]`,
+            has-data-[collapsible=offcanvas]:[--sidebar-width-current:0px]`,
+            `has-data-[variant=floating]:has-data-[collapsible=icon]:[--sidebar-width-current:calc(var(--sidebar-width-icon)+(--spacing(4)))]
+            has-data-[variant=inset]:has-data-[collapsible=icon]:[--sidebar-width-current:calc(var(--sidebar-width-icon)+(--spacing(4)))]`,
             className,
           )}
           data-resizing={isResizing || undefined}
@@ -402,10 +389,10 @@ export type SidebarProps = React.ComponentProps<'div'> & {
 };
 
 /**
- * The sidebar panel. On mobile (below 768px) it renders inside a `Sheet`
- * opened by `SidebarTrigger`.
+ * The sidebar panel. It renders the same at every screen width; on small
+ * screens collapse it with `SidebarTrigger`, the rail or Cmd/Ctrl+B.
  *
- * On desktop the panel is `position: fixed`, full height, at `z-index: 10`
+ * The panel is `position: fixed`, full height, at `z-index: 10`
  * (change it with `className`). That makes it the containing block for
  * anything absolutely positioned inside it, so render floating cards,
  * popovers and dialogs outside `<Sidebar>` or through a portal.
@@ -422,8 +409,7 @@ const Sidebar = React.forwardRef<HTMLDivElement, SidebarProps>(
     },
     ref,
   ) => {
-    const { isMobile, openMobile, setOpenMobile, state } = useSidebar();
-    const text = useSidebarText();
+    const { state } = useSidebar();
 
     if (collapsible === 'none') {
       return (
@@ -444,33 +430,11 @@ const Sidebar = React.forwardRef<HTMLDivElement, SidebarProps>(
       );
     }
 
-    if (isMobile) {
-      return (
-        <Sheet onOpenChange={setOpenMobile} open={openMobile}>
-          <SheetContent
-            aria-describedby={undefined}
-            className="bg-sidebar w-(--sidebar-width) p-0 text-gray-800
-              [&>button]:hidden"
-            data-mobile="true"
-            data-sidebar="sidebar"
-            data-slot="sidebar"
-            side={side}
-            style={{ '--sidebar-width': SIDEBAR_WIDTH_MOBILE }}
-          >
-            <SheetHeader className="sr-only">
-              <SheetTitle>{text.navigation}</SheetTitle>
-            </SheetHeader>
-            <div className="flex h-full w-full flex-col">{children}</div>
-          </SheetContent>
-        </Sheet>
-      );
-    }
-
     return (
       <TooltipProvider delayDuration={0}>
         <div
           ref={ref}
-          className="group peer hidden text-gray-800 md:block"
+          className="group peer text-gray-800"
           data-collapsible={state === 'collapsed' ? collapsible : ''}
           data-side={side}
           data-slot="sidebar"
@@ -492,9 +456,9 @@ const Sidebar = React.forwardRef<HTMLDivElement, SidebarProps>(
           />
           <div
             className={cn(
-              `fixed inset-y-0 z-10 hidden h-svh w-(--sidebar-width)
+              `fixed inset-y-0 z-10 flex h-svh w-(--sidebar-width)
               transition-[left,right,width] duration-200 ease-linear
-              in-data-resizing:transition-none md:flex`,
+              in-data-resizing:transition-none`,
               side === 'left'
                 ? `left-0
                   group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)]`
@@ -534,9 +498,9 @@ Sidebar.displayName = 'Sidebar';
 /** Button that toggles the sidebar (desktop collapse, mobile sheet). */
 const SidebarTrigger = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, onClick, ...props }, ref) => {
-    const { isMobile, openMobile, state, toggleSidebar } = useSidebar();
+    const { state, toggleSidebar } = useSidebar();
     const text = useSidebarText();
-    const isOpen = isMobile ? openMobile : state === 'expanded';
+    const isOpen = state === 'expanded';
 
     return (
       <Button
@@ -664,11 +628,11 @@ const SidebarRail = React.forwardRef<
       ref={ref}
       aria-label={text.toggle}
       className={cn(
-        `absolute inset-y-0 z-20 hidden w-4 -translate-x-1/2 cursor-col-resize
+        `absolute inset-y-0 z-20 flex w-4 -translate-x-1/2 cursor-col-resize
         touch-none ease-linear group-data-[side=left]:-right-4
         group-data-[side=right]:left-0 after:absolute after:inset-y-0
         after:left-1/2 after:w-[2px] after:transition-colors
-        hover:after:bg-gray-200 in-data-resizing:after:bg-gray-300 sm:flex`,
+        hover:after:bg-gray-200 in-data-resizing:after:bg-gray-300`,
         `[[data-side=left][data-state=collapsed]_&]:cursor-e-resize
         [[data-side=right][data-state=collapsed]_&]:cursor-w-resize`,
         `hover:group-data-[collapsible=offcanvas]:bg-sidebar
@@ -700,11 +664,11 @@ const SidebarInset = React.forwardRef<
     className={cn(
       `relative flex w-full min-w-0 flex-1 flex-col
       bg-(--amino-page-background)`,
-      `md:peer-data-[variant=inset]:m-amino-8
-      md:peer-data-[variant=inset]:rounded-amino-12
-      md:peer-data-[variant=inset]:shadow-amino-base
-      md:peer-data-[variant=inset]:peer-data-[state=collapsed]:ml-amino-8
-      md:peer-data-[variant=inset]:ml-0`,
+      `peer-data-[variant=inset]:m-amino-8
+      peer-data-[variant=inset]:rounded-amino-12
+      peer-data-[variant=inset]:shadow-amino-base
+      peer-data-[variant=inset]:peer-data-[state=collapsed]:ml-amino-8
+      peer-data-[variant=inset]:ml-0`,
       className,
     )}
     data-slot="sidebar-inset"
@@ -827,7 +791,7 @@ const SidebarGroupLabel = React.forwardRef<
         `rounded-amino-6 px-amino-8 text-amino-s [&>svg]:mr-amino-8 block h-8
         shrink-0 truncate leading-8 font-medium text-gray-600
         ring-(--amino-primary) outline-hidden transition-[margin,opacity]
-        duration-200 ease-linear focus-visible:ring-2 [&>svg]:inline-block
+        duration-200 ease-linear focus-visible:ring-2 [&>svg]:inline-block!
         [&>svg]:size-4 [&>svg]:align-[-3px]`,
         `group-data-[collapsible=icon]:-mt-8
         group-data-[collapsible=icon]:opacity-0`,
@@ -982,7 +946,7 @@ const SidebarMenuButton = React.forwardRef<
     ref,
   ) => {
     const Comp = asChild ? Slot : 'button';
-    const { isMobile, state } = useSidebar();
+    const { state } = useSidebar();
 
     const button = (
       <Comp
@@ -1009,7 +973,7 @@ const SidebarMenuButton = React.forwardRef<
         <TooltipContent
           align="center"
           data-theme="night"
-          hidden={state !== 'collapsed' || isMobile}
+          hidden={state !== 'collapsed'}
           side="right"
           {...tooltipProps}
           className={cn(
@@ -1234,7 +1198,7 @@ export type SidebarMenuCollapsibleProps = Omit<
 };
 
 const chevronClassName = `size-4! transition-transform duration-200
-  group-data-[collapsible=icon]:hidden
+  group-data-[collapsible=icon]:hidden!
   group-data-[state=open]/collapsible:rotate-90`;
 
 /**
@@ -1278,7 +1242,7 @@ const SidebarMenuCollapsible = React.forwardRef<
     { children, className, icon, isActive, label, link, tooltip, ...props },
     ref,
   ) => {
-    const { isMobile, setOpen, state } = useSidebar();
+    const { setOpen, state } = useSidebar();
     const name = tooltip ?? (typeof label === 'string' ? label : undefined);
     const rowContent = (
       <>
@@ -1311,7 +1275,7 @@ const SidebarMenuCollapsible = React.forwardRef<
                 isActive={isActive}
                 onClick={event => {
                   /* Sub-items are hidden in the icon rail, so expand instead */
-                  if (state === 'collapsed' && !isMobile) {
+                  if (state === 'collapsed') {
                     event.preventDefault();
                     setOpen(true);
                   }
