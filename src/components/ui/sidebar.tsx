@@ -250,16 +250,16 @@ const SidebarProvider = React.forwardRef<HTMLDivElement, SidebarProviderProps>(
     const setOpen = React.useCallback(
       (value: boolean | ((value: boolean) => boolean)) => {
         const openState = typeof value === 'function' ? value(open) : value;
-        if (setOpenProp) {
-          setOpenProp(openState);
-        } else {
+        /* `onOpenChange` alone still leaves the state here */
+        if (openProp === undefined) {
           _setOpen(openState);
         }
+        setOpenProp?.(openState);
         if (cookiePrefix) {
           writeCookie(`${cookiePrefix}_state`, String(openState));
         }
       },
-      [cookiePrefix, setOpenProp, open],
+      [cookiePrefix, setOpenProp, open, openProp],
     );
 
     const clampWidth = React.useCallback(
@@ -270,18 +270,30 @@ const SidebarProvider = React.forwardRef<HTMLDivElement, SidebarProviderProps>(
       defaultWidth ?? SIDEBAR_DEFAULT_WIDTH,
     );
 
+    /* Read in the effect below without re-running it on every render */
+    const callbacksRef = React.useRef({ onWidthChange, setOpenProp });
+    callbacksRef.current = { onWidthChange, setOpenProp };
+
     /* Restore the saved state the consumer didn't pass in */
     React.useEffect(() => {
       if (!cookiePrefix) {
         return;
       }
       const saved = getSidebarCookieState(document.cookie, cookiePrefix);
-      if (defaultOpen === undefined && saved.defaultOpen !== undefined) {
+      if (
+        openProp === undefined &&
+        defaultOpen === undefined &&
+        saved.defaultOpen !== undefined
+      ) {
         _setOpen(saved.defaultOpen);
+        callbacksRef.current.setOpenProp?.(saved.defaultOpen);
       }
       if (defaultWidth === undefined && saved.defaultWidth !== undefined) {
         _setWidth(saved.defaultWidth);
+        callbacksRef.current.onWidthChange?.(saved.defaultWidth);
       }
+      // Only on mount and when the inputs change, not when `open` does
+      // oxlint-disable-next-line react-hooks/exhaustive-deps
     }, [cookiePrefix, defaultOpen, defaultWidth]);
     const width = clampWidth(_width);
     const setWidth = React.useCallback(
@@ -315,6 +327,8 @@ const SidebarProvider = React.forwardRef<HTMLDivElement, SidebarProviderProps>(
         if (
           event.key.toLowerCase() === keyboardShortcut.toLowerCase() &&
           (event.metaKey || event.ctrlKey) &&
+          !event.shiftKey &&
+          !event.altKey &&
           !event.defaultPrevented &&
           !event.repeat &&
           !isEditableTarget(event.target)

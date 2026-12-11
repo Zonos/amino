@@ -1,4 +1,4 @@
-import { createElement } from 'react';
+import { createElement, Suspense, use } from 'react';
 
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -109,11 +109,52 @@ describe('Layout', () => {
     fireEvent.pointerOver(getByText('Orders'));
     expect(tooltip()?.textContent).toBe('Orders');
 
-    fireEvent.pointerLeave(query('sidebar-content'));
+    fireEvent.pointerLeave(query('sidebar').querySelector('nav')!);
     expect(tooltip()).toBeNull();
 
     fireEvent.focusIn(getByText('Orders'));
     expect(tooltip()?.textContent).toBe('Orders');
+  });
+
+  it('labels footer items and the item focused when the rail collapses', async () => {
+    const { getByText } = await renderCollapsible({
+      collapsible: { cookiePrefix: false },
+      footer: createElement(
+        'a',
+        { href: '#help' },
+        createElement(NavigationItem, {
+          content: 'Help',
+          icon: createElement('svg'),
+        }),
+      ),
+    });
+    const tooltip = () =>
+      document.querySelector('[data-slot="sidebar-rail-tooltip"]');
+
+    act(() => {
+      getByText('Help').closest('a')!.focus();
+      fireEvent.keyDown(window, { key: 'b', metaKey: true });
+    });
+    expect(tooltip()?.textContent).toBe('Help');
+  });
+
+  it("leaves content suspensions to the app's Suspense boundary", async () => {
+    const never = new Promise<never>(() => {});
+    const Suspends = () => use(never);
+    const view = render(
+      createElement(
+        Suspense,
+        { fallback: 'Loading' },
+        createElement(Layout, {
+          collapsible: { cookiePrefix: false },
+          content: createElement(Suspends),
+          footer: null,
+          sidebar: null,
+        }),
+      ),
+    );
+
+    expect(await view.findByText('Loading')).toBeTruthy();
   });
 
   it('passes SidebarProvider options through', async () => {
@@ -139,5 +180,17 @@ describe('Layout', () => {
 
     expect(wrapper.dataset.state).toBe('collapsed');
     expect(wrapper.style.getPropertyValue('--sidebar-width')).toBe('300px');
+  });
+
+  it('reports the restored state to onOpenChange and onWidthChange', async () => {
+    document.cookie = 'sidebar_state=false; path=/';
+    document.cookie = 'sidebar_width=300; path=/';
+    const onOpenChange = vi.fn();
+    const onWidthChange = vi.fn();
+
+    await renderCollapsible({ collapsible: { onOpenChange, onWidthChange } });
+
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(onWidthChange).toHaveBeenCalledWith(300);
   });
 });

@@ -168,6 +168,29 @@ describe('Sidebar', () => {
     expect(state()).toBe('collapsed');
   });
 
+  it('ignores the shortcut with Shift or Alt', () => {
+    const { state } = renderSidebar();
+
+    act(() => {
+      fireEvent.keyDown(window, { ctrlKey: true, key: 'B', shiftKey: true });
+      fireEvent.keyDown(window, { altKey: true, ctrlKey: true, key: 'b' });
+    });
+
+    expect(state()).toBe('expanded');
+  });
+
+  it('keeps its own state when only onOpenChange is passed', () => {
+    const onOpenChange = vi.fn();
+    const { state } = renderSidebar({ onOpenChange });
+
+    act(() => {
+      fireEvent.keyDown(window, { ctrlKey: true, key: 'b' });
+    });
+
+    expect(state()).toBe('collapsed');
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
   it('starts from defaultOpen and defaultWidth', () => {
     const { state, width } = renderSidebar({
       defaultOpen: false,

@@ -1,4 +1,4 @@
-import { lazy, type ReactElement, type ReactNode, Suspense } from 'react';
+import { lazy, type ReactElement, type ReactNode } from 'react';
 
 import {
   appbarClassName,
@@ -45,7 +45,11 @@ export type LayoutProps = BaseProps & {
    * `defaultOpen` and `defaultWidth`. The open state and width are saved in
    * cookies and restored after mount; pass `defaultOpen`/`defaultWidth` read
    * on the server with `getSidebarCookieState` to skip the restore animation.
-   * Render a collapsible Layout from a client component.
+   * Render a collapsible Layout from a client component. Its first render
+   * suspends until that code loads, so the app's nearest `<Suspense>`
+   * boundary (e.g. a Next.js `loading.tsx`) shows meanwhile; Layout adds
+   * none of its own, so suspensions in `content` reach the app's boundary
+   * as they do without `collapsible`.
    *
    * In the icon rail, `NavigationItem`s show only their icon, with a tooltip
    * on hover and focus, items without an icon and `NavigationGroup` children
@@ -156,13 +160,11 @@ export type LayoutProps = BaseProps & {
 export const Layout = ({ collapsible = false, ...props }: LayoutProps) => {
   if (collapsible) {
     return (
-      <Suspense fallback={null}>
-        <CollapsibleLayout
-          // oxlint-disable-next-line react/jsx-props-no-spreading
-          {...props}
-          options={collapsible === true ? {} : collapsible}
-        />
-      </Suspense>
+      <CollapsibleLayout
+        // oxlint-disable-next-line react/jsx-props-no-spreading
+        {...props}
+        options={collapsible === true ? {} : collapsible}
+      />
     );
   }
 

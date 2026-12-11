@@ -27,7 +27,10 @@ type Tip = { label: string; left: number; top: number };
 
 const ITEM_SELECTOR = '[data-slot="navigation-item"]';
 
-const findItem = (event: Event, container: HTMLElement) => {
+const findItem = (
+  event: Pick<Event, 'target' | 'type'>,
+  container: HTMLElement,
+) => {
   const { target } = event;
   if (!(target instanceof Element)) {
     return null;
@@ -53,7 +56,7 @@ const findItem = (event: Event, container: HTMLElement) => {
 const RailTooltip = ({
   containerRef,
 }: {
-  containerRef: RefObject<HTMLDivElement | null>;
+  containerRef: RefObject<HTMLElement | null>;
 }) => {
   const { state } = useSidebar();
   const [tip, setTip] = useState<Tip | null>(null);
@@ -64,7 +67,7 @@ const RailTooltip = ({
     if (!container || state !== 'collapsed') {
       return undefined;
     }
-    const show = (event: Event) => {
+    const showFor = (event: Pick<Event, 'target' | 'type'>) => {
       const item = findItem(event, container);
       const label = item?.textContent?.trim();
       if (!item || !label) {
@@ -74,19 +77,30 @@ const RailTooltip = ({
       const rect = item.getBoundingClientRect();
       setTip({ label, left: rect.right + 8, top: rect.top + rect.height / 2 });
     };
+    const show = (event: Event) => showFor(event);
     const hide = () => setTip(null);
+
+    /* An item already focused or hovered when the rail collapses */
+    const { activeElement } = document;
+    const hovered = [...container.querySelectorAll(':hover')].pop();
+    if (activeElement && container.contains(activeElement)) {
+      showFor({ target: activeElement, type: 'focusin' });
+    } else if (hovered) {
+      showFor({ target: hovered, type: 'pointerover' });
+    }
 
     container.addEventListener('pointerover', show);
     container.addEventListener('focusin', show);
     container.addEventListener('pointerleave', hide);
     container.addEventListener('focusout', hide);
-    container.addEventListener('scroll', hide);
+    /* Scroll doesn't bubble; capture it from the content and the footer */
+    container.addEventListener('scroll', hide, true);
     return () => {
       container.removeEventListener('pointerover', show);
       container.removeEventListener('focusin', show);
       container.removeEventListener('pointerleave', hide);
       container.removeEventListener('focusout', hide);
-      container.removeEventListener('scroll', hide);
+      container.removeEventListener('scroll', hide, true);
     };
   }, [containerRef, state]);
 
@@ -128,7 +142,7 @@ export const CollapsibleLayout = ({
   sidebar,
   style,
 }: CollapsibleLayoutProps) => {
-  const contentRef = useRef<HTMLDivElement>(null);
+  const navRef = useRef<HTMLElement>(null);
 
   return (
     <SidebarProvider
@@ -151,9 +165,8 @@ export const CollapsibleLayout = ({
           }
           collapsible="icon"
         >
-          <nav className="flex min-h-0 flex-1 flex-col">
+          <nav ref={navRef} className="flex min-h-0 flex-1 flex-col">
             <SidebarContent
-              ref={contentRef}
               className="block overflow-x-hidden p-(--sidebar-padding)
                 group-data-[collapsible=icon]:[scrollbar-width:none]
                 group-data-[collapsible=icon]:overflow-y-auto"
@@ -175,7 +188,7 @@ export const CollapsibleLayout = ({
             </SidebarFooter>
           </nav>
           <SidebarRail />
-          <RailTooltip containerRef={contentRef} />
+          <RailTooltip containerRef={navRef} />
         </Sidebar>
         <SidebarInset
           className={cn(
