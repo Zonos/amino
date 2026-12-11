@@ -1,16 +1,6 @@
 import type { ReactElement, ReactNode } from 'react';
 
 import { Collapse } from 'src/components/collapse/Collapse';
-import {
-  sidebarTooltipClassName,
-  useOptionalSidebar,
-} from 'src/components/ui/sidebar';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from 'src/components/ui/tooltip';
 import type { BaseProps } from 'src/types/BaseProps';
 import { cn } from 'src/utils/cn';
 
@@ -87,67 +77,36 @@ export const NavigationItem = ({
   icon,
   isActive = false,
   style,
-}: NavigationItemProps) => {
-  /* Set when rendered in a `Layout` with `collapsible` (or any `Sidebar`) */
-  const sidebar = useOptionalSidebar();
-
-  const item = (
-    <div
-      className={cn(
-        `gap-amino-8 px-amino-8 py-amino-4 text-amino-base rounded-amino-6
-        mb-[2px] flex h-[28px] items-center font-medium text-gray-800`,
-        'hover:bg-hover hover:text-gray-1000',
-        `[&_svg]:h-amino-24 [&_svg]:w-amino-24 [&_svg]:ml-amino-n4
-        [&_svg]:text-gray-600`,
-        'hover:[&_svg]:text-gray-800',
-        isActive && 'text-gray-1000 [&_svg]:text-gray-1000 bg-gray-100',
-        /* Icon rail: a square icon button; items without an icon are hidden */
-        sidebar &&
-          `group-data-[collapsible=icon]:size-8
-          group-data-[collapsible=icon]:justify-center
-          group-data-[collapsible=icon]:px-0
-          group-data-[collapsible=icon]:[&_svg]:ml-0`,
-        sidebar && !icon && 'group-data-[collapsible=icon]:hidden',
-        className,
-      )}
-      style={style}
-    >
-      {icon && <div className="shrink-0 grow-0">{icon}</div>}
-      {sidebar ? (
-        /* `contents` keeps the layout; in the icon rail the label stays for screen readers */
-        <span
-          className="contents group-data-[collapsible=icon]:sr-only
-            group-data-[collapsible=icon]:block"
-        >
-          {content}
-        </span>
-      ) : (
-        content
-      )}
-    </div>
-  );
-
-  if (!sidebar || !icon) {
-    return item;
-  }
-
-  return (
-    <TooltipProvider delayDuration={0}>
-      <Tooltip>
-        <TooltipTrigger asChild>{item}</TooltipTrigger>
-        <TooltipContent
-          align="center"
-          className={sidebarTooltipClassName}
-          data-theme="night"
-          hidden={sidebar.state !== 'collapsed'}
-          side="right"
-        >
-          {content}
-        </TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
-  );
-};
+}: NavigationItemProps) => (
+  <div
+    className={cn(
+      `gap-amino-8 px-amino-8 py-amino-4 text-amino-base rounded-amino-6
+      mb-[2px] flex h-[28px] items-center font-medium text-gray-800`,
+      'hover:bg-hover hover:text-gray-1000',
+      `[&_svg]:h-amino-24 [&_svg]:w-amino-24 [&_svg]:ml-amino-n4
+      [&_svg]:text-gray-600`,
+      'hover:[&_svg]:text-gray-800',
+      isActive && 'text-gray-1000 [&_svg]:text-gray-1000 bg-gray-100',
+      /*
+       * Icon rail of a `Layout` with `collapsible` (no effect elsewhere): a
+       * square icon button whose label is clipped but still read by screen
+       * readers. Items without an icon are hidden.
+       */
+      `group-data-[collapsible=icon]:size-8
+      group-data-[collapsible=icon]:overflow-hidden
+      group-data-[collapsible=icon]:px-1
+      group-data-[collapsible=icon]:whitespace-nowrap
+      group-data-[collapsible=icon]:[&_svg]:ml-0`,
+      !icon && 'group-data-[collapsible=icon]:hidden',
+      className,
+    )}
+    data-slot="navigation-item"
+    style={style}
+  >
+    {icon && <div className="shrink-0 grow-0">{icon}</div>}
+    {content}
+  </div>
+);
 
 /**
  * NavigationGroup component provides a collapsible group of navigation items
@@ -246,31 +205,27 @@ export const NavigationGroup = ({
   collapsed = false,
   content,
   style,
-}: NavigationGroupProps) => {
-  const sidebar = useOptionalSidebar();
-
-  return (
-    <div className={cn('flex flex-col', className)} style={style}>
-      <div
-        className={cn(
-          !collapsed &&
-            `[&_.navigation-item_*]:text-gray-1000
-            [&_.navigation-item_svg]:text-gray-1000
-            [&_.navigation-item]:hover:bg-transparent`,
-        )}
-      >
-        <div className="navigation-item">{content}</div>
-      </div>
-      <Collapse
-        className={cn(
-          'pl-amino-12 border-border-color ml-[15px] border-l',
-          /* The icon rail shows only the group's header item */
-          sidebar && 'group-data-[collapsible=icon]:hidden',
-        )}
-        collapsed={collapsed}
-      >
-        {children}
-      </Collapse>
+}: NavigationGroupProps) => (
+  <div className={cn('flex flex-col', className)} style={style}>
+    <div
+      className={cn(
+        !collapsed &&
+          `[&_.navigation-item_*]:text-gray-1000
+          [&_.navigation-item_svg]:text-gray-1000
+          [&_.navigation-item]:hover:bg-transparent`,
+      )}
+    >
+      <div className="navigation-item">{content}</div>
     </div>
-  );
-};
+    <Collapse
+      className={cn(
+        'pl-amino-12 border-border-color ml-[15px] border-l',
+        /* The icon rail shows only the group's header item */
+        'group-data-[collapsible=icon]:hidden',
+      )}
+      collapsed={collapsed}
+    >
+      {children}
+    </Collapse>
+  </div>
+);

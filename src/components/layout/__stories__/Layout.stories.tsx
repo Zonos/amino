@@ -120,10 +120,5 @@ CollapsibleSidebar.args = {
       </Card>
     </HStack>
   ),
-  logoSidebar: (
-    /* Icons set an inline `display`, so hide a wrapper in the icon rail */
-    <div className="group-data-[collapsible=icon]:hidden">
-      <ZonosIcon size={110} />
-    </div>
-  ),
+  logoSidebar: <ZonosIcon size={110} />,
 };

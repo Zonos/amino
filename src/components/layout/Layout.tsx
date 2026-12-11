@@ -1,18 +1,25 @@
-import type { ReactElement, ReactNode } from 'react';
+import { lazy, type ReactElement, type ReactNode, Suspense } from 'react';
 
-import type { NavigationGroupProps } from 'src/components/layout/NavigationGroup';
 import {
-  Sidebar,
-  SidebarContent,
-  SidebarFooter,
-  SidebarInset,
-  SidebarProvider,
-  type SidebarProviderProps,
-  SidebarRail,
-} from 'src/components/ui/sidebar';
+  appbarClassName,
+  getLayoutHeight,
+} from 'src/components/layout/_layoutShared';
+import type { NavigationGroupProps } from 'src/components/layout/NavigationGroup';
+import type { SidebarProviderProps } from 'src/components/ui/sidebar';
 import { theme } from 'src/styles/constants/theme';
 import type { BaseProps } from 'src/types/BaseProps';
 import { cn } from 'src/utils/cn';
+
+/*
+ * Loaded only when `collapsible` is set, so the default Layout stays free of
+ * the sidebar's client-only code (React context, Radix) and still renders
+ * from a server component.
+ */
+const CollapsibleLayout = lazy(() =>
+  import('src/components/layout/_CollapsibleLayout').then(module => ({
+    default: module.CollapsibleLayout,
+  })),
+);
 
 /** `SidebarProvider` options for a `Layout` with `collapsible` */
 export type LayoutSidebarOptions = Pick<
@@ -32,17 +39,23 @@ export type LayoutProps = BaseProps & {
   /**
    * Opt in to a sidebar that can be resized by dragging its edge and
    * collapsed to an icon rail (drag it narrow, click the edge, or press
-   * Cmd/Ctrl+B). The open state and width are saved in cookies.
+   * Cmd/Ctrl+B). Without it the sidebar renders exactly as before.
    *
    * Pass `true`, or `SidebarProvider` options such as `cookiePrefix`,
-   * `defaultOpen` and `defaultWidth`. Without it the sidebar renders exactly
-   * as before.
+   * `defaultOpen` and `defaultWidth`. The open state and width are saved in
+   * cookies and restored after mount; pass `defaultOpen`/`defaultWidth` read
+   * on the server with `getSidebarCookieState` to skip the restore animation.
+   * Render a collapsible Layout from a client component.
    *
-   * In the icon rail, `NavigationItem`s show only their icon with a tooltip
-   * and `NavigationGroup` children are hidden. `logoSidebar` and `footer` are
-   * clipped to the rail: adapt them with `group-data-[collapsible=icon]:`
-   * classes. Anything in `content` can use `useSidebar()` and
-   * `<SidebarTrigger />`.
+   * In the icon rail, `NavigationItem`s show only their icon, with a tooltip
+   * on hover and focus, items without an icon and `NavigationGroup` children
+   * are hidden, and `logoSidebar` is hidden. `footer` is clipped to the rail:
+   * adapt it with `group-data-[collapsible=icon]:` classes. Anything in
+   * `content` can use `useSidebar()` and `<SidebarTrigger />`.
+   *
+   * The markup differs from the default: `className` and `style` go on a
+   * `<div>`, and `content` is wrapped in a `<main>` (`position: relative`,
+   * page background).
    * @default false
    */
   collapsible?: boolean | LayoutSidebarOptions;
@@ -75,66 +88,6 @@ export type LayoutProps = BaseProps & {
    */
   sidebar: ReactElement<NavigationGroupProps[] | NavigationGroupProps>;
 };
-
-const appbarClassName = `border-amino shadow-amino-base sticky top-0
-  z-(--amino-appbar-elevation) box-border flex h-(--amino-appbar-height)
-  border-b`;
-
-const CollapsibleLayout = ({
-  className,
-  content,
-  footer,
-  headerContent,
-  logoSidebar,
-  noPaddingContent,
-  options,
-  sidebar,
-  style,
-}: Omit<LayoutProps, 'collapsible'> & { options: LayoutSidebarOptions }) => (
-  <SidebarProvider
-    {...options}
-    className={cn('h-screen min-h-0 flex-col overflow-hidden', className)}
-    style={{
-      /* The legacy sidebar's 16px padding; the icon rail is 32px + padding */
-      '--sidebar-padding': 'var(--amino-space-16)',
-      ...style,
-      '--amino-layout-height': headerContent
-        ? `calc(100vh - ${theme.appbarHeight})`
-        : '100vh',
-    }}
-  >
-    {!!headerContent && (
-      <header className={appbarClassName}>{headerContent}</header>
-    )}
-    <div className="flex h-(--amino-layout-height) min-h-0">
-      <Sidebar
-        className={
-          headerContent ? 'top-(--amino-appbar-height) h-auto' : undefined
-        }
-        collapsible="icon"
-      >
-        <SidebarContent
-          className="block overflow-x-hidden p-(--sidebar-padding)"
-        >
-          {!!logoSidebar && <div className="mb-amino-24">{logoSidebar}</div>}
-          {sidebar}
-        </SidebarContent>
-        <SidebarFooter className="block overflow-hidden p-0">
-          {footer}
-        </SidebarFooter>
-        <SidebarRail />
-      </Sidebar>
-      <SidebarInset
-        className={cn(
-          'box-border block h-full overflow-y-auto',
-          noPaddingContent ? 'p-0' : 'p-amino-32',
-        )}
-      >
-        {content}
-      </SidebarInset>
-    </div>
-  </SidebarProvider>
-);
 
 /**
  * Layout component provides the main application layout structure with
@@ -200,41 +153,36 @@ const CollapsibleLayout = ({
  * />
  * ```
  */
-export const Layout = ({
-  className,
-  collapsible = false,
-  content,
-  footer,
-  headerContent,
-  logoSidebar,
-  noPaddingContent,
-  sidebar,
-  style,
-}: LayoutProps) => {
+export const Layout = ({ collapsible = false, ...props }: LayoutProps) => {
   if (collapsible) {
     return (
-      <CollapsibleLayout
-        className={className}
-        content={content}
-        footer={footer}
-        headerContent={headerContent}
-        logoSidebar={logoSidebar}
-        noPaddingContent={noPaddingContent}
-        options={collapsible === true ? {} : collapsible}
-        sidebar={sidebar}
-        style={style}
-      />
+      <Suspense fallback={null}>
+        <CollapsibleLayout
+          // oxlint-disable-next-line react/jsx-props-no-spreading
+          {...props}
+          options={collapsible === true ? {} : collapsible}
+        />
+      </Suspense>
     );
   }
+
+  const {
+    className,
+    content,
+    footer,
+    headerContent,
+    logoSidebar,
+    noPaddingContent,
+    sidebar,
+    style,
+  } = props;
 
   return (
     <main
       className={cn('h-screen overflow-hidden', className)}
       style={{
         ...style,
-        '--amino-layout-height': headerContent
-          ? `calc(100vh - ${theme.appbarHeight})`
-          : '100vh',
+        '--amino-layout-height': getLayoutHeight(!!headerContent),
       }}
     >
       {!!headerContent && (

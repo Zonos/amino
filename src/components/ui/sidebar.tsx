@@ -38,11 +38,11 @@ export const SIDEBAR_KEYBOARD_SHORTCUT = 'b';
  * CSS variables set on the `SidebarProvider` wrapper. Anything rendered inside
  * the provider can use them to position itself against the sidebar.
  *
- * --sidebar-width          expanded width in px (desktop); follows resizing
+ * --sidebar-width          expanded width in px; follows resizing
  * --sidebar-width-icon     width of the icon rail when `collapsible="icon"`
  * --sidebar-width-current  width the sidebar takes up right now: the expanded
- *                          width, the icon-rail width, or 0 when off-canvas or
- *                          below 768px. Use this one for `left:` offsets.
+ *                          width, the icon-rail width, or 0 when off-canvas.
+ *                          Use this one for `left:` offsets.
  * --sidebar-padding        horizontal padding of header, groups and footer
  *
  * The names match shadcn's sidebar on purpose, so its docs and examples apply.
@@ -64,7 +64,8 @@ const SIDEBAR_WIDTH_ICON =
 
 const writeCookie = (name: string, value: string | number) => {
   const secure = window.location.protocol === 'https:' ? '; Secure' : '';
-  document.cookie = `${name}=${value}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}; SameSite=Lax${secure}`;
+  /* The name is encoded so a `cookiePrefix` can't add cookie attributes */
+  document.cookie = `${encodeURIComponent(name)}=${value}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}; SameSite=Lax${secure}`;
 };
 
 /**
@@ -86,12 +87,14 @@ export const getSidebarCookieState = (
   cookieString: string,
   cookiePrefix: string = SIDEBAR_COOKIE_PREFIX,
 ): { defaultOpen?: boolean; defaultWidth?: number } => {
-  const read = (name: string) =>
-    cookieString
+  const read = (name: string) => {
+    const key = `${encodeURIComponent(name)}=`;
+    return cookieString
       .split(';')
       .map(part => part.trim())
-      .find(part => part.startsWith(`${name}=`))
-      ?.slice(name.length + 1);
+      .find(part => part.startsWith(key))
+      ?.slice(key.length);
+  };
 
   const state = read(`${cookiePrefix}_state`);
   const width = Number(read(`${cookiePrefix}_width`));
@@ -144,14 +147,6 @@ const useSidebar = (): SidebarContextProps => {
   return context;
 };
 
-/**
- * Like `useSidebar`, but returns `null` outside a `SidebarProvider` instead of
- * throwing. For components that also render without a sidebar, such as
- * `NavigationItem`.
- */
-const useOptionalSidebar = (): SidebarContextProps | null =>
-  React.useContext(SidebarContext);
-
 /** Classes of the tooltips shown next to icon-rail items. */
 const sidebarTooltipClassName = `rounded-amino-6 bg-gray-0 px-amino-8 py-amino-4
   text-amino-s shadow-amino-large text-gray-1000 font-medium dark:bg-gray-50`;
@@ -174,14 +169,16 @@ export type SidebarProviderProps = React.ComponentProps<'div'> & {
    */
   cookiePrefix?: string | false;
   /**
-   * Initial desktop open state when uncontrolled. Restore the saved value with
-   * `getSidebarCookieState`.
+   * Initial open state when uncontrolled. When left out, the state saved in
+   * the cookie is restored after mount. To avoid the sidebar animating into
+   * the saved state, read it on the server with `getSidebarCookieState` and
+   * pass it here.
    * @default true
    */
   defaultOpen?: boolean;
   /**
-   * Initial expanded width in px. Restore the saved value with
-   * `getSidebarCookieState`.
+   * Initial expanded width in px. When left out, the width saved in the
+   * cookie is restored after mount, as for `defaultOpen`.
    * @default 232
    */
   defaultWidth?: number;
@@ -202,11 +199,11 @@ export type SidebarProviderProps = React.ComponentProps<'div'> & {
    * @default 220
    */
   minWidth?: number;
-  /** Called with the new desktop open state. */
+  /** Called with the new open state. */
   onOpenChange?: (open: boolean) => void;
   /** Called with the new width when a resize ends. */
   onWidthChange?: (width: number) => void;
-  /** Controlled desktop open state. */
+  /** Controlled open state. */
   open?: boolean;
 };
 
@@ -233,8 +230,8 @@ const SidebarProvider = React.forwardRef<HTMLDivElement, SidebarProviderProps>(
       children,
       className,
       cookiePrefix = SIDEBAR_COOKIE_PREFIX,
-      defaultOpen = true,
-      defaultWidth = SIDEBAR_DEFAULT_WIDTH,
+      defaultOpen,
+      defaultWidth,
       keyboardShortcut = SIDEBAR_KEYBOARD_SHORTCUT,
       maxWidth = SIDEBAR_MAX_WIDTH,
       minWidth = SIDEBAR_MIN_WIDTH,
@@ -248,7 +245,7 @@ const SidebarProvider = React.forwardRef<HTMLDivElement, SidebarProviderProps>(
   ) => {
     const isMobile = useIsMobile();
 
-    const [_open, _setOpen] = React.useState(defaultOpen);
+    const [_open, _setOpen] = React.useState(defaultOpen ?? true);
     const open = openProp ?? _open;
     const setOpen = React.useCallback(
       (value: boolean | ((value: boolean) => boolean)) => {
@@ -269,7 +266,23 @@ const SidebarProvider = React.forwardRef<HTMLDivElement, SidebarProviderProps>(
       (value: number) => Math.min(maxWidth, Math.max(minWidth, value)),
       [minWidth, maxWidth],
     );
-    const [_width, _setWidth] = React.useState(defaultWidth);
+    const [_width, _setWidth] = React.useState(
+      defaultWidth ?? SIDEBAR_DEFAULT_WIDTH,
+    );
+
+    /* Restore the saved state the consumer didn't pass in */
+    React.useEffect(() => {
+      if (!cookiePrefix) {
+        return;
+      }
+      const saved = getSidebarCookieState(document.cookie, cookiePrefix);
+      if (defaultOpen === undefined && saved.defaultOpen !== undefined) {
+        _setOpen(saved.defaultOpen);
+      }
+      if (defaultWidth === undefined && saved.defaultWidth !== undefined) {
+        _setWidth(saved.defaultWidth);
+      }
+    }, [cookiePrefix, defaultOpen, defaultWidth]);
     const width = clampWidth(_width);
     const setWidth = React.useCallback(
       (value: number) => _setWidth(clampWidth(value)),
@@ -300,7 +313,7 @@ const SidebarProvider = React.forwardRef<HTMLDivElement, SidebarProviderProps>(
       }
       const handleKeyDown = (event: KeyboardEvent) => {
         if (
-          event.key === keyboardShortcut &&
+          event.key.toLowerCase() === keyboardShortcut.toLowerCase() &&
           (event.metaKey || event.ctrlKey) &&
           !event.defaultPrevented &&
           !event.repeat &&
@@ -381,7 +394,7 @@ SidebarProvider.displayName = 'SidebarProvider';
 
 export type SidebarProps = React.ComponentProps<'div'> & {
   /**
-   * How the sidebar collapses on desktop.
+   * How the sidebar collapses.
    * - `offcanvas`: slides fully out of view
    * - `icon`: shrinks to an icon rail of width `--sidebar-width-icon`
    * - `none`: always expanded
@@ -506,7 +519,7 @@ const Sidebar = React.forwardRef<HTMLDivElement, SidebarProps>(
 );
 Sidebar.displayName = 'Sidebar';
 
-/** Button that toggles the sidebar (desktop collapse, mobile sheet). */
+/** Button that toggles the sidebar. */
 const SidebarTrigger = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, onClick, ...props }, ref) => {
     const { state, toggleSidebar } = useSidebar();
@@ -1331,6 +1344,5 @@ export {
   SidebarSeparator,
   sidebarTooltipClassName,
   SidebarTrigger,
-  useOptionalSidebar,
   useSidebar,
 };
