@@ -9,6 +9,7 @@ import {
   NavigationItem,
 } from 'src/components/layout/NavigationGroup';
 import { HStack } from 'src/components/stack/HStack';
+import { SidebarTrigger } from 'src/components/ui/sidebar';
 import { ZonosIcon } from 'src/icons/custom/logo/ZonosIcon';
 
 const LayoutMeta: Meta = {
@@ -65,11 +66,13 @@ const LayoutMeta: Meta = {
 export default LayoutMeta;
 
 const Template: StoryFn<LayoutProps> = ({
+  collapsible,
   content,
   headerContent,
   logoSidebar,
 }: LayoutProps) => (
   <Layout
+    collapsible={collapsible}
     content={content}
     footer={<UserMenu />}
     headerContent={headerContent}
@@ -97,6 +100,24 @@ LayoutWithoutHeader.args = {
   content: (
     <HStack>
       <Card label="Content">Here is content description</Card>
+    </HStack>
+  ),
+  logoSidebar: <ZonosIcon size={110} />,
+};
+
+/**
+ * `collapsible` opts in to a sidebar you can resize by dragging its edge and
+ * collapse to an icon rail (drag it narrow, click the edge, or Cmd/Ctrl+B).
+ * `SidebarTrigger` works anywhere in `content`.
+ */
+export const CollapsibleSidebar = Template.bind({});
+CollapsibleSidebar.args = {
+  collapsible: { cookiePrefix: false },
+  content: (
+    <HStack>
+      <Card actions={<SidebarTrigger />} label="Content">
+        Drag the sidebar's edge to resize it, or collapse it to icons.
+      </Card>
     </HStack>
   ),
   logoSidebar: <ZonosIcon size={110} />,

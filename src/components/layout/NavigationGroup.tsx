@@ -87,8 +87,20 @@ export const NavigationItem = ({
       [&_svg]:text-gray-600`,
       'hover:[&_svg]:text-gray-800',
       isActive && 'text-gray-1000 [&_svg]:text-gray-1000 bg-gray-100',
+      /*
+       * Icon rail of a `Layout` with `collapsible` (no effect elsewhere): a
+       * square icon button whose label is clipped but still read by screen
+       * readers. Items without an icon are hidden.
+       */
+      `group-data-[collapsible=icon]:size-8
+      group-data-[collapsible=icon]:overflow-hidden
+      group-data-[collapsible=icon]:px-1
+      group-data-[collapsible=icon]:whitespace-nowrap
+      group-data-[collapsible=icon]:[&_svg]:ml-0`,
+      !icon && 'group-data-[collapsible=icon]:hidden',
       className,
     )}
+    data-slot="navigation-item"
     style={style}
   >
     {icon && <div className="shrink-0 grow-0">{icon}</div>}
@@ -206,7 +218,11 @@ export const NavigationGroup = ({
       <div className="navigation-item">{content}</div>
     </div>
     <Collapse
-      className="pl-amino-12 border-border-color ml-[15px] border-l"
+      className={cn(
+        'pl-amino-12 border-border-color ml-[15px] border-l',
+        /* The icon rail shows only the group's header item */
+        'group-data-[collapsible=icon]:hidden',
+      )}
       collapsed={collapsed}
     >
       {children}
