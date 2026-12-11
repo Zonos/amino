@@ -13,7 +13,6 @@ import {
 } from 'src/components/ui/collapsible';
 import { Input } from 'src/components/ui/input';
 import { Separator } from 'src/components/ui/separator';
-import type {} from 'src/components/ui/sheet';
 import { Skeleton } from 'src/components/ui/skeleton';
 import {
   Tooltip,
@@ -144,6 +143,18 @@ const useSidebar = (): SidebarContextProps => {
   }
   return context;
 };
+
+/**
+ * Like `useSidebar`, but returns `null` outside a `SidebarProvider` instead of
+ * throwing. For components that also render without a sidebar, such as
+ * `NavigationItem`.
+ */
+const useOptionalSidebar = (): SidebarContextProps | null =>
+  React.useContext(SidebarContext);
+
+/** Classes of the tooltips shown next to icon-rail items. */
+const sidebarTooltipClassName = `rounded-amino-6 bg-gray-0 px-amino-8 py-amino-4
+  text-amino-s shadow-amino-large text-gray-1000 font-medium dark:bg-gray-50`;
 
 const useSidebarText = () => {
   const languageCode = useAminoTranslationStore(s => s.currentLanguage);
@@ -976,11 +987,7 @@ const SidebarMenuButton = React.forwardRef<
           hidden={state !== 'collapsed'}
           side="right"
           {...tooltipProps}
-          className={cn(
-            `rounded-amino-6 bg-gray-0 px-amino-8 py-amino-4 text-amino-s
-            shadow-amino-large text-gray-1000 font-medium dark:bg-gray-50`,
-            tooltipProps.className,
-          )}
+          className={cn(sidebarTooltipClassName, tooltipProps.className)}
         />
       </Tooltip>
     );
@@ -1322,6 +1329,8 @@ export {
   SidebarProvider,
   SidebarRail,
   SidebarSeparator,
+  sidebarTooltipClassName,
   SidebarTrigger,
+  useOptionalSidebar,
   useSidebar,
 };
