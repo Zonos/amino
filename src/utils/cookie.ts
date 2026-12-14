@@ -1,0 +1,94 @@
+/*
+ * Plain functions with no hooks, so they load in server and client code. On
+ * the server, pass the request's cookie header (in Next.js,
+ * `(await cookies()).toString()`) as `cookieString`.
+ */
+
+export type GetCookieParams = {
+  /**
+   * Cookie string to read, in `document.cookie` format.
+   * @default document.cookie (an empty string on the server)
+   */
+  cookieString?: string;
+  name: string;
+};
+
+export type SetCookieParams = {
+  /** Lifetime in seconds. Leave out for a session cookie. */
+  maxAge?: number;
+  name: string;
+  /** @default '/' */
+  path?: string;
+  /** @default 'Lax' */
+  sameSite?: 'Lax' | 'None' | 'Strict';
+  value: string | number | boolean;
+};
+
+export type DeleteCookieParams = Pick<SetCookieParams, 'name' | 'path'>;
+
+const isClientSide = typeof document !== 'undefined';
+
+const decode = (value: string): string => {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+};
+
+/**
+ * Reads a cookie's value, or `undefined` when it isn't set.
+ *
+ * @example Client
+ * ```ts
+ * getCookie({ name: 'sidebar_state' });
+ * ```
+ *
+ * @example Next.js server component
+ * ```ts
+ * getCookie({ cookieString: (await cookies()).toString(), name: 'sidebar_state' });
+ * ```
+ */
+export const getCookie = ({
+  cookieString = isClientSide ? document.cookie : '',
+  name,
+}: GetCookieParams): string | undefined => {
+  const key = `${encodeURIComponent(name)}=`;
+  const part = cookieString
+    .split(';')
+    .map(entry => entry.trim())
+    .find(entry => entry.startsWith(key));
+  return part === undefined ? undefined : decode(part.slice(key.length));
+};
+
+/**
+ * Sets a cookie in the browser; does nothing on the server. The name and value
+ * are encoded, so neither can add cookie attributes, and `Secure` is added on
+ * https pages.
+ */
+export const setCookie = ({
+  maxAge,
+  name,
+  path = '/',
+  sameSite = 'Lax',
+  value,
+}: SetCookieParams): void => {
+  if (!isClientSide) return;
+
+  const attributes = [
+    `path=${path}`,
+    maxAge === undefined ? null : `max-age=${maxAge}`,
+    `SameSite=${sameSite}`,
+    window.location.protocol === 'https:' || sameSite === 'None'
+      ? 'Secure'
+      : null,
+  ].filter(Boolean);
+  document.cookie = [
+    `${encodeURIComponent(name)}=${encodeURIComponent(String(value))}`,
+    ...attributes,
+  ].join('; ');
+};
+
+/** Deletes a cookie in the browser. Pass the `path` it was set with. */
+export const deleteCookie = ({ name, path = '/' }: DeleteCookieParams): void =>
+  setCookie({ maxAge: 0, name, path, value: '' });

@@ -24,6 +24,7 @@ import { ChevronRightIcon } from 'src/icons/ChevronRightIcon';
 import { LeftPanelClosedIcon } from 'src/icons/LeftPanelClosedIcon';
 import { LeftPanelOpenIcon } from 'src/icons/LeftPanelOpenIcon';
 import { cn } from 'src/utils/cn';
+import { getCookie, setCookie } from 'src/utils/cookie';
 import { useIsMobile } from 'src/utils/hooks/useIsMobile';
 import { translateAminoText } from 'src/utils/translations/__amino__/translateAminoText';
 import { useAminoTranslationStore } from 'src/utils/translations/AminoTranslationStore';
@@ -62,12 +63,6 @@ const SIDEBAR_PADDING = 'var(--amino-space-12)';
 const SIDEBAR_WIDTH_ICON =
   'calc(var(--amino-space-32) + 2 * var(--sidebar-padding))';
 
-const writeCookie = (name: string, value: string | number) => {
-  const secure = window.location.protocol === 'https:' ? '; Secure' : '';
-  /* The name is encoded so a `cookiePrefix` can't add cookie attributes */
-  document.cookie = `${encodeURIComponent(name)}=${value}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}; SameSite=Lax${secure}`;
-};
-
 /**
  * Reads the saved open state and width from a cookie string, for
  * `SidebarProvider`'s `defaultOpen` and `defaultWidth`. Values that are
@@ -87,14 +82,7 @@ export const getSidebarCookieState = (
   cookieString: string,
   cookiePrefix: string = SIDEBAR_COOKIE_PREFIX,
 ): { defaultOpen?: boolean; defaultWidth?: number } => {
-  const read = (name: string) => {
-    const key = `${encodeURIComponent(name)}=`;
-    return cookieString
-      .split(';')
-      .map(part => part.trim())
-      .find(part => part.startsWith(key))
-      ?.slice(key.length);
-  };
+  const read = (name: string) => getCookie({ cookieString, name });
 
   const state = read(`${cookiePrefix}_state`);
   const width = Number(read(`${cookiePrefix}_width`));
@@ -256,7 +244,11 @@ const SidebarProvider = React.forwardRef<HTMLDivElement, SidebarProviderProps>(
         }
         setOpenProp?.(openState);
         if (cookiePrefix) {
-          writeCookie(`${cookiePrefix}_state`, String(openState));
+          setCookie({
+            maxAge: SIDEBAR_COOKIE_MAX_AGE,
+            name: `${cookiePrefix}_state`,
+            value: openState,
+          });
         }
       },
       [cookiePrefix, setOpenProp, open, openProp],
@@ -307,7 +299,11 @@ const SidebarProvider = React.forwardRef<HTMLDivElement, SidebarProviderProps>(
         const next = clampWidth(value);
         _setWidth(next);
         if (cookiePrefix) {
-          writeCookie(`${cookiePrefix}_width`, next);
+          setCookie({
+            maxAge: SIDEBAR_COOKIE_MAX_AGE,
+            name: `${cookiePrefix}_width`,
+            value: next,
+          });
         }
         onWidthChange?.(next);
       },

@@ -768,6 +768,7 @@ import './utils/addIndex';
 import './utils/changeDeepProperty';
 import './utils/changeDeepPropertyAtIndex';
 import './utils/cn';
+import './utils/cookie';
 import './utils/countryPhoneCodes';
 import './utils/flattenRow';
 import './utils/formatCurrency';
