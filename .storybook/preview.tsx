@@ -141,6 +141,8 @@ const withTheme: Decorator = (Story, context) => {
         `h-screen w-full overflow-auto bg-(--amino-gray-0) p-4
         text-(--amino-text-color)`,
         context.viewMode === 'docs' && 'h-full min-h-[30vh]',
+        /* App shells (Layout, Sidebar) fill the frame edge to edge */
+        context.parameters.padding === false && 'p-0',
       )}
       data-theme={inSideBySide ? storybookTheme : aminoTheme}
     >

@@ -261,6 +261,7 @@ The open state and width are saved in the \`sidebar_state\` and \`sidebar_width\
       story: { height: '520px', inline: false },
     },
     layout: 'fullscreen',
+    padding: false,
   },
 };
 

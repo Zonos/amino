@@ -74,7 +74,8 @@ const LayoutDemo = ({ appBar, collapsible, defaultOpen }: DemoArgs) => (
     }
     sidebarHeader={
       <div
-        className="px-amino-8 py-amino-8 group-data-[collapsible=icon]:hidden"
+        className="px-amino-8 flex h-12 items-center
+          group-data-[collapsible=icon]:hidden"
       >
         <ZonosIcon size={110} />
       </div>
@@ -113,6 +114,7 @@ The sidebar props (\`defaultOpen\`, \`open\`, \`defaultWidth\`, \`cookiePrefix\`
       story: { height: '520px', inline: false },
     },
     layout: 'fullscreen',
+    padding: false,
   },
 };
 
