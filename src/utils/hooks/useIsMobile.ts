@@ -17,6 +17,10 @@ export const useIsMobile = (breakpoint = MOBILE_BREAKPOINT): boolean => {
 
   const subscribe = useCallback(
     (onChange: () => void) => {
+      /* Test environments such as jsdom have no matchMedia */
+      if (typeof window.matchMedia !== 'function') {
+        return () => {};
+      }
       const mql = window.matchMedia(query);
       mql.addEventListener('change', onChange);
       return () => mql.removeEventListener('change', onChange);
@@ -26,7 +30,9 @@ export const useIsMobile = (breakpoint = MOBILE_BREAKPOINT): boolean => {
 
   return useSyncExternalStore(
     subscribe,
-    () => window.matchMedia(query).matches,
+    () =>
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia(query).matches,
     () => false,
   );
 };

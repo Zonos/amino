@@ -2,6 +2,7 @@ import { createElement, Suspense, use } from 'react';
 
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { clearCookies } from 'test-utils/clearCookies';
+import { stubMatchMedia } from 'test-utils/stubMatchMedia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Layout, type LayoutProps } from 'src/components/layout/Layout';
@@ -40,14 +41,7 @@ const renderCollapsible = async (props: Partial<LayoutProps> = {}) => {
 
 describe('Layout', () => {
   beforeEach(() => {
-    vi.stubGlobal(
-      'matchMedia',
-      vi.fn(() => ({
-        addEventListener: vi.fn(),
-        matches: false,
-        removeEventListener: vi.fn(),
-      })),
-    );
+    stubMatchMedia(false);
   });
 
   afterEach(() => {

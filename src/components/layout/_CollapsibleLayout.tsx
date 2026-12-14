@@ -28,6 +28,9 @@ type Tip = { label: string; left: number; top: number };
 
 const ITEM_SELECTOR = '[data-slot="navigation-item"]';
 
+/** Gap in px between a rail item and its tooltip */
+const TIP_OFFSET = 8;
+
 const findItem = (
   event: Pick<Event, 'target' | 'type'>,
   container: HTMLElement,
@@ -68,17 +71,20 @@ const RailTooltip = ({
     if (!container || state !== 'collapsed') {
       return undefined;
     }
-    const showFor = (event: Pick<Event, 'target' | 'type'>) => {
-      const item = findItem(event, container);
+    const showFor = (item: Element | null) => {
       const label = item?.textContent?.trim();
       if (!item || !label) {
         setTip(null);
         return;
       }
       const rect = item.getBoundingClientRect();
-      setTip({ label, left: rect.right + 8, top: rect.top + rect.height / 2 });
+      setTip({
+        label,
+        left: rect.right + TIP_OFFSET,
+        top: rect.top + rect.height / 2,
+      });
     };
-    const show = (event: Event) => showFor(event);
+    const show = (event: Event) => showFor(findItem(event, container));
     const hide = () => setTip(null);
 
     /*
@@ -91,13 +97,14 @@ const RailTooltip = ({
     const focused =
       activeElement &&
       container.contains(activeElement) &&
-      activeElement.matches(':focus-visible') &&
-      findItem({ target: activeElement, type: 'focusin' }, container);
+      activeElement.matches(':focus-visible')
+        ? findItem({ target: activeElement, type: 'focusin' }, container)
+        : null;
     const hovered = [...container.querySelectorAll(':hover')].pop();
     if (focused) {
-      showFor({ target: activeElement, type: 'focusin' });
+      showFor(focused);
     } else if (hovered) {
-      showFor({ target: hovered, type: 'pointerover' });
+      showFor(findItem({ target: hovered, type: 'pointerover' }, container));
     }
 
     container.addEventListener('pointerover', show);

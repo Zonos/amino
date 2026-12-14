@@ -1,7 +1,9 @@
 import { createElement, type ReactNode } from 'react';
 
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
+import { theme } from 'build-utils/css/constants/theme';
 import { clearCookies } from 'test-utils/clearCookies';
+import { stubMatchMedia } from 'test-utils/stubMatchMedia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -16,8 +18,6 @@ import {
   type SidebarProviderProps,
   SidebarRail,
 } from 'src/components/ui/sidebar';
-
-import { theme } from '../../../../build-utils/css/constants/theme';
 
 /**
  * Written in `.ts` with `createElement` rather than `.tsx` because vitest only
@@ -62,18 +62,6 @@ const drag = (rail: HTMLElement, fromX: number, toX: number) => {
   fireEvent.pointerMove(window, { clientX: toX });
   fireEvent.pointerUp(window, { clientX: toX });
 };
-
-const stubMatchMedia = (matches: boolean) =>
-  vi.stubGlobal(
-    'matchMedia',
-    (query: string) =>
-      ({
-        addEventListener: () => {},
-        matches,
-        media: query,
-        removeEventListener: () => {},
-      }) as unknown as MediaQueryList,
-  );
 
 describe('Sidebar', () => {
   beforeEach(() => {
