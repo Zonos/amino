@@ -27,10 +27,12 @@ const renderLayout = (props: Partial<LayoutProps> = {}) =>
     }),
   );
 
-/* The collapsible path is lazy-loaded, so wait for it to render */
+/* The collapsible path is lazy-loaded, so wait for it to render and settle */
 const renderCollapsible = async (props: Partial<LayoutProps> = {}) => {
   const view = renderLayout(props);
   await view.findByText('Page');
+  /* The DOM can commit before passive effects (the shortcut listener) run */
+  await act(async () => {});
   const query = (slot: string) =>
     view.container.querySelector<HTMLElement>(`[data-slot="${slot}"]`)!;
   return { ...view, query };
