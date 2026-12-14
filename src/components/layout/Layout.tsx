@@ -66,20 +66,33 @@ export type LayoutProps = BaseProps &
  * `ui/sidebar` parts, so `useSidebar` and the sidebar CSS variables work
  * anywhere inside it.
  *
+ * Render it from a client component: the sidebar parts use hooks, and the
+ * published build doesn't mark them `'use client'`. To restore the saved
+ * open state and width without a flash, read the cookie on the server and
+ * pass it down.
+ *
  * @example
  * ```tsx
- * <Layout
- *   {...getSidebarCookieState((await cookies()).toString())}
- *   headerContent={<AppBar />}
- *   sidebar={
- *     <SidebarGroup>
- *       <SidebarMenu>…</SidebarMenu>
- *     </SidebarGroup>
- *   }
- *   sidebarFooter={<UserMenu />}
- * >
- *   <Page />
- * </Layout>
+ * // layout.tsx (server component)
+ * const saved = getSidebarCookieState((await cookies()).toString());
+ * return <AppShell {...saved}>{children}</AppShell>;
+ *
+ * // AppShell.tsx
+ * 'use client';
+ * export const AppShell = ({ children, ...saved }: AppShellProps) => (
+ *   <Layout
+ *     {...saved}
+ *     headerContent={<AppBar />}
+ *     sidebar={
+ *       <SidebarGroup>
+ *         <SidebarMenu>…</SidebarMenu>
+ *       </SidebarGroup>
+ *     }
+ *     sidebarFooter={<UserMenu />}
+ *   >
+ *     {children}
+ *   </Layout>
+ * );
  * ```
  */
 export const Layout = ({
@@ -120,7 +133,10 @@ export const Layout = ({
           {headerContent}
         </header>
       )}
-      <div className={cn(!noPaddingContent && 'p-amino-32')}>{children}</div>
+      {/* Fills the space below the app bar, so `h-full` pages fill it too */}
+      <div className={cn('flex-1', !noPaddingContent && 'p-amino-32')}>
+        {children}
+      </div>
     </SidebarInset>
     {aside}
   </SidebarProvider>

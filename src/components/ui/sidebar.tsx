@@ -97,14 +97,31 @@ const SIDEBAR_WIDTH_ICON =
  * const saved = getSidebarCookieState((await cookies()).toString());
  * ```
  */
+type SidebarCookieKey = 'state' | 'width';
+
+const sidebarCookieName = (prefix: string, key: SidebarCookieKey): string =>
+  `${prefix}_${key}`;
+
+const saveSidebarCookie = (
+  prefix: string,
+  key: SidebarCookieKey,
+  value: boolean | number,
+): void =>
+  setCookie({
+    maxAge: SIDEBAR_COOKIE_MAX_AGE,
+    name: sidebarCookieName(prefix, key),
+    value,
+  });
+
 const getSidebarCookieState = (
   cookieString: string,
   cookiePrefix: string = SIDEBAR_COOKIE_PREFIX,
 ): Pick<SidebarProviderProps, 'defaultOpen' | 'defaultWidth'> => {
-  const read = (name: string) => getCookie({ cookieString, name });
+  const read = (key: SidebarCookieKey) =>
+    getCookie({ cookieString, name: sidebarCookieName(cookiePrefix, key) });
 
-  const state = read(`${cookiePrefix}_state`);
-  const width = Number(read(`${cookiePrefix}_width`));
+  const state = read('state');
+  const width = Number(read('width'));
   return {
     defaultOpen:
       state === 'true' ? true : state === 'false' ? false : undefined,
@@ -264,11 +281,7 @@ const SidebarProvider = forwardRef<HTMLDivElement, SidebarProviderProps>(
         }
         setOpenProp?.(openState);
         if (cookiePrefix) {
-          setCookie({
-            maxAge: SIDEBAR_COOKIE_MAX_AGE,
-            name: `${cookiePrefix}_state`,
-            value: openState,
-          });
+          saveSidebarCookie(cookiePrefix, 'state', openState);
         }
       },
       [cookiePrefix, setOpenProp, open, openProp],
@@ -317,11 +330,7 @@ const SidebarProvider = forwardRef<HTMLDivElement, SidebarProviderProps>(
         const next = clampWidth(value);
         _setWidth(next);
         if (cookiePrefix) {
-          setCookie({
-            maxAge: SIDEBAR_COOKIE_MAX_AGE,
-            name: `${cookiePrefix}_width`,
-            value: next,
-          });
+          saveSidebarCookie(cookiePrefix, 'width', next);
         }
         onWidthChange?.(next);
       },
