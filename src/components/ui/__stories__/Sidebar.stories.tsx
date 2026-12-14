@@ -29,6 +29,8 @@ import { UserIcon } from 'src/icons/UserIcon';
 type DemoArgs = {
   /** Href of the current page; marks the matching item active. */
   activeHref?: string;
+  /** Adds a full-width app bar above the sidebar and content. */
+  appBar: boolean;
   collapsible: SidebarProps['collapsible'];
   defaultOpen: boolean;
   /** Opens the nested groups on first render. */
@@ -76,115 +78,148 @@ const groups = [
 
 const SidebarDemo = ({
   activeHref,
+  appBar,
   collapsible,
   defaultOpen,
   groupsOpen,
-}: DemoArgs) => (
-  <SidebarProvider
-    className="h-svh overflow-hidden"
-    cookiePrefix={false}
-    defaultOpen={defaultOpen}
-  >
-    <Sidebar collapsible={collapsible}>
-      <SidebarHeader>
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton size="lg" tooltip="Test Store">
-              <span
-                className="rounded-amino-6 text-amino-s bg-gray-1000 text-gray-0
-                  flex size-8 shrink-0 items-center justify-center
-                  font-semibold"
-              >
-                TS
-              </span>
-              <span className="flex min-w-0 flex-col leading-tight">
-                <span className="truncate">Test Store International</span>
-                <span
-                  className="text-amino-s truncate font-normal text-gray-600"
-                >
-                  Store #1234
-                </span>
-              </span>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
-      </SidebarHeader>
-      <SidebarContent>
-        <SidebarGroup>
-          <SidebarMenu>
-            {topLevel.map(item => (
-              <SidebarMenuItem key={item.href}>
-                <SidebarMenuButton
-                  asChild
-                  isActive={activeHref === item.href}
-                  tooltip={item.label}
-                >
-                  <a href={`#${item.href}`}>
-                    {item.icon}
-                    <span>{item.label}</span>
-                  </a>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            ))}
-          </SidebarMenu>
-        </SidebarGroup>
-        <SidebarGroup>
-          <SidebarGroupLabel>Operations</SidebarGroupLabel>
-          <SidebarMenu>
-            {groups.map(group => (
-              <SidebarMenuCollapsible
-                key={group.label}
-                defaultOpen={
-                  groupsOpen ||
-                  group.items.some(item => item.href === activeHref)
-                }
-                icon={group.icon}
-                label={group.label}
-                link={group.link ? <a href={`#${group.link}`} /> : undefined}
-              >
-                {group.items.map(item => (
-                  <SidebarMenuSubItem key={item.href}>
-                    <SidebarMenuSubButton
-                      href={`#${item.href}`}
-                      isActive={activeHref === item.href}
-                    >
-                      <span>{item.label}</span>
-                    </SidebarMenuSubButton>
-                  </SidebarMenuSubItem>
-                ))}
-              </SidebarMenuCollapsible>
-            ))}
-          </SidebarMenu>
-        </SidebarGroup>
-      </SidebarContent>
-      <SidebarFooter>
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton tooltip="Jane Doe">
-              <UserIcon />
-              <span>Jane Doe</span>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
-      </SidebarFooter>
-      <SidebarRail />
-    </Sidebar>
-    <SidebarInset className="overflow-y-auto">
-      <header
-        className="gap-amino-8 border-amino-subtle px-amino-16 flex h-12
-          items-center border-b"
+}: DemoArgs) => {
+  const shell = (
+    <>
+      <Sidebar
+        className={
+          /* The panel is fixed; start it below the app bar */
+          appBar ? 'top-(--amino-appbar-height) h-auto' : undefined
+        }
+        collapsible={collapsible}
       >
-        <SidebarTrigger />
-        <span className="text-amino-base font-medium">Page title</span>
+        <SidebarHeader>
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton size="lg" tooltip="Test Store">
+                <span
+                  className="rounded-amino-6 text-amino-s bg-gray-1000
+                    text-gray-0 flex size-8 shrink-0 items-center justify-center
+                    font-semibold"
+                >
+                  TS
+                </span>
+                <span className="flex min-w-0 flex-col leading-tight">
+                  <span className="truncate">Test Store International</span>
+                  <span
+                    className="text-amino-s truncate font-normal text-gray-600"
+                  >
+                    Store #1234
+                  </span>
+                </span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarHeader>
+        <SidebarContent>
+          <SidebarGroup>
+            <SidebarMenu>
+              {topLevel.map(item => (
+                <SidebarMenuItem key={item.href}>
+                  <SidebarMenuButton
+                    asChild
+                    isActive={activeHref === item.href}
+                    tooltip={item.label}
+                  >
+                    <a href={`#${item.href}`}>
+                      {item.icon}
+                      <span>{item.label}</span>
+                    </a>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroup>
+          <SidebarGroup>
+            <SidebarGroupLabel>Operations</SidebarGroupLabel>
+            <SidebarMenu>
+              {groups.map(group => (
+                <SidebarMenuCollapsible
+                  key={group.label}
+                  defaultOpen={
+                    groupsOpen ||
+                    group.items.some(item => item.href === activeHref)
+                  }
+                  icon={group.icon}
+                  label={group.label}
+                  link={group.link ? <a href={`#${group.link}`} /> : undefined}
+                >
+                  {group.items.map(item => (
+                    <SidebarMenuSubItem key={item.href}>
+                      <SidebarMenuSubButton
+                        href={`#${item.href}`}
+                        isActive={activeHref === item.href}
+                      >
+                        <span>{item.label}</span>
+                      </SidebarMenuSubButton>
+                    </SidebarMenuSubItem>
+                  ))}
+                </SidebarMenuCollapsible>
+              ))}
+            </SidebarMenu>
+          </SidebarGroup>
+        </SidebarContent>
+        <SidebarFooter>
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton tooltip="Jane Doe">
+                <UserIcon />
+                <span>Jane Doe</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarFooter>
+        <SidebarRail />
+      </Sidebar>
+      <SidebarInset className="overflow-y-auto">
+        <header
+          className="gap-amino-8 border-amino-subtle px-amino-16 flex h-12
+            items-center border-b"
+        >
+          <SidebarTrigger />
+          <span className="text-amino-base font-medium">Page title</span>
+        </header>
+        <div className="p-amino-32 text-amino-base text-gray-800">
+          Drag the sidebar's edge to resize it (220–360px); drag it below 110px
+          to collapse to icons. Click the edge, the button or press ⌘/Ctrl+B to
+          toggle.
+        </div>
+      </SidebarInset>
+    </>
+  );
+
+  if (!appBar) {
+    return (
+      <SidebarProvider
+        className="h-svh overflow-hidden"
+        cookiePrefix={false}
+        defaultOpen={defaultOpen}
+      >
+        {shell}
+      </SidebarProvider>
+    );
+  }
+
+  return (
+    <SidebarProvider
+      className="h-svh flex-col overflow-hidden"
+      cookiePrefix={false}
+      defaultOpen={defaultOpen}
+    >
+      <header
+        className="gap-amino-8 border-amino-subtle px-amino-16 flex
+          h-(--amino-appbar-height) shrink-0 items-center border-b"
+      >
+        <span className="text-amino-base font-semibold">App bar</span>
       </header>
-      <div className="p-amino-32 text-amino-base text-gray-800">
-        Drag the sidebar's edge to resize it (220–360px); drag it below 110px to
-        collapse to icons. Click the edge, the button or press ⌘/Ctrl+B to
-        toggle.
-      </div>
-    </SidebarInset>
-  </SidebarProvider>
-);
+      <div className="flex min-h-0 flex-1">{shell}</div>
+    </SidebarProvider>
+  );
+};
 
 const meta: Meta<DemoArgs> = {
   argTypes: {
@@ -194,6 +229,7 @@ const meta: Meta<DemoArgs> = {
     },
   },
   args: {
+    appBar: false,
     collapsible: 'icon',
     defaultOpen: true,
     groupsOpen: false,
@@ -215,7 +251,7 @@ The wrapper also carries \`data-state="expanded|collapsed"\`. For an app shell w
 
 \`SidebarMenuCollapsible\` takes a \`link\` element (e.g. \`<Link href="/orders" />\`) when the group's row should navigate; the chevron then toggles the group on its own. Drive \`open\` from the route to keep the current section open.
 
-The sidebar panel is \`position: fixed\`: render floating cards and popovers outside it or through a portal.
+The sidebar panel is \`position: fixed\`: render floating cards and popovers outside it or through a portal. Under a full-width app bar, make the provider a column, put the sidebar and \`SidebarInset\` in a \`flex min-h-0 flex-1\` row, and start the panel below the bar with \`className="top-(--amino-appbar-height) h-auto"\` on \`Sidebar\` (see With App Bar).
 
 Drag \`SidebarRail\` (the sidebar's edge) to resize; dragging below half of \`minWidth\` collapses it, and a click toggles it.
 
@@ -244,4 +280,8 @@ export const NestedGroups: Story = {
 
 export const ActiveItem: Story = {
   args: { activeHref: '/orders/drafts' },
+};
+
+export const WithAppBar: Story = {
+  args: { appBar: true },
 };
