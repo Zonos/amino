@@ -1,158 +1,151 @@
-import type { ReactElement, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
-import type { NavigationGroupProps } from 'src/components/layout/NavigationGroup';
-import { theme } from 'src/styles/constants/theme';
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarHeader,
+  SidebarInset,
+  SidebarProvider,
+  type SidebarProviderProps,
+  SidebarRail,
+} from 'src/components/ui/sidebar';
 import type { BaseProps } from 'src/types/BaseProps';
 import { cn } from 'src/utils/cn';
 
-export type LayoutProps = BaseProps & {
-  /**
-   * Main content to display in the layout's content area
-   */
-  content: ReactNode;
-  /**
-   * Content to display in the footer of the sidebar
-   * Typically contains user menu or authentication controls
-   */
-  footer: ReactNode;
-  /**
-   * Optional content for the header section above the main layout
-   * If not provided, the header section won't be rendered
-   */
-  headerContent?: ReactNode;
-  /**
-   * Optional logo to display at the top of the sidebar
-   */
-  logoSidebar?: ReactNode;
-  /**
-   * Whether to remove default padding from the content area
-   * @default false
-   */
-  noPaddingContent?: boolean;
-  /**
-   * Navigation elements to render in the sidebar
-   * Should be NavigationGroup or NavigationItem components
-   */
-  sidebar: ReactElement<NavigationGroupProps[] | NavigationGroupProps>;
-};
+export type LayoutProps = BaseProps &
+  Pick<
+    SidebarProviderProps,
+    | 'cookiePrefix'
+    | 'defaultOpen'
+    | 'defaultWidth'
+    | 'keyboardShortcut'
+    | 'maxWidth'
+    | 'minWidth'
+    | 'onOpenChange'
+    | 'onWidthChange'
+    | 'open'
+  > & {
+    /**
+     * Rendered after the main content, inside the sidebar provider, for fixed
+     * right-hand panels and floating cards. Offset them from the sidebar with
+     * `left: var(--sidebar-width-current)`.
+     */
+    aside?: ReactNode;
+    /** Page content, rendered in the scrolling main area. */
+    children: ReactNode;
+    /**
+     * `icon` collapses the sidebar to an icon rail and adds the resize rail;
+     * `none` keeps it expanded.
+     * @default 'icon'
+     */
+    collapsible?: 'icon' | 'none';
+    /** Classes for the scrolling main area (`SidebarInset`). */
+    contentClassName?: string;
+    /**
+     * Full-width app bar above the sidebar and content. Left out, the sidebar
+     * runs the full height of the screen.
+     */
+    headerContent?: ReactNode;
+    /**
+     * Removes the main area's padding.
+     * @default false
+     */
+    noPaddingContent?: boolean;
+    /** Navigation, rendered in `SidebarContent`. Build it from `SidebarGroup` and `SidebarMenu*`. */
+    sidebar: ReactNode;
+    /** Rendered in `SidebarFooter`, e.g. a user menu. */
+    sidebarFooter?: ReactNode;
+    /** Rendered in `SidebarHeader`, e.g. a logo. */
+    sidebarHeader?: ReactNode;
+  };
 
 /**
- * Layout component provides the main application layout structure with
- * configurable header, sidebar navigation, content area, and footer.
+ * Shared app shell: a collapsible, resizable sidebar, an optional full-width
+ * app bar, and a scrolling main area. Built from the `ui/sidebar` parts, so
+ * `useSidebar` and the sidebar CSS variables work anywhere inside it.
  *
- * @example Basic usage with header
+ * @example
  * ```tsx
  * <Layout
- *   headerContent={<div className="header">Header Content</div>}
- *   sidebar={<NavigationGroup content={<NavigationItem content="Home" />} />}
- *   content={<div className="content">Main content area</div>}
- *   footer={<div className="footer">Footer content</div>}
- * />
- * ```
- *
- * @example Without header, with logo in sidebar
- * ```tsx
- * <Layout
- *   logoSidebar={<img src="logo.png" alt="Logo" />}
+ *   {...getSidebarCookieState((await cookies()).toString())}
+ *   headerContent={<AppBar />}
  *   sidebar={
- *     <>
- *       <NavigationItem content="Dashboard" icon={<DashboardIcon />} />
- *       <NavigationGroup
- *         content={<NavigationItem content="Settings" icon={<SettingsIcon />} />}
- *       >
- *         <NavigationItem content="Profile" />
- *         <NavigationItem content="Preferences" />
- *       </NavigationGroup>
- *     </>
+ *     <SidebarGroup>
+ *       <SidebarMenu>…</SidebarMenu>
+ *     </SidebarGroup>
  *   }
- *   content={<MainContent />}
- *   footer={<UserMenu />}
- * />
- * ```
- *
- * @example With no content padding
- * ```tsx
- * <Layout
- *   noPaddingContent
- *   sidebar={<Navigation />}
- *   content={<FullWidthDashboard />}
- *   footer={<Footer />}
- * />
- * ```
- *
- * @example With search in header
- * ```tsx
- * <Layout
- *   headerContent={
- *     <div className="header">
- *       <Logo />
- *       <Input
- *         placeholder="Search..."
- *         onChange={handleSearch}
- *         value={searchQuery}
- *       />
- *       <UserControls />
- *     </div>
- *   }
- *   sidebar={<SideNavigation />}
- *   content={<PageContent />}
- *   footer={<VersionInfo />}
- * />
+ *   sidebarFooter={<UserMenu />}
+ * >
+ *   <Page />
+ * </Layout>
  * ```
  */
 export const Layout = ({
+  aside,
+  children,
   className,
-  content,
-  footer,
+  collapsible = 'icon',
+  contentClassName,
   headerContent,
-  logoSidebar,
-  noPaddingContent,
+  keyboardShortcut,
+  noPaddingContent = false,
   sidebar,
+  sidebarFooter,
+  sidebarHeader,
   style,
-}: LayoutProps) => (
-  <main
-    className={cn('h-screen overflow-hidden', className)}
-    style={{
-      ...style,
-      '--amino-layout-height': headerContent
-        ? `calc(100vh - ${theme.appbarHeight})`
-        : '100vh',
-    }}
-  >
-    {!!headerContent && (
-      <header
-        className="border-amino shadow-amino-base sticky top-0
-          z-(--amino-appbar-elevation) box-border flex h-(--amino-appbar-height)
-          border-b"
+  ...providerProps
+}: LayoutProps): ReactNode => {
+  const shell = (
+    <>
+      <Sidebar
+        className={cn(!!headerContent && 'top-(--amino-appbar-height) h-auto')}
+        collapsible={collapsible}
       >
-        {headerContent}
-      </header>
-    )}
-    <div
-      className="grid h-(--amino-layout-height)"
-      style={{
-        gridTemplateColumns: `${theme.sidebarWidth} 1fr`,
-      }}
-    >
-      <nav
-        className="border-amino-subtle bg-sidebar box-border grid h-screen
-          w-(--amino-sidebar-width) grid-rows-[1fr_auto] border-r"
-      >
-        <div className="p-amino-16 box-border h-full w-full overflow-y-auto">
-          {!!logoSidebar && <div className="mb-amino-24">{logoSidebar}</div>}
-          {sidebar}
-        </div>
-
-        <div className="box-border w-(--amino-sidebar-width)">{footer}</div>
-      </nav>
-      <div
+        {!!sidebarHeader && <SidebarHeader>{sidebarHeader}</SidebarHeader>}
+        <SidebarContent>{sidebar}</SidebarContent>
+        {!!sidebarFooter && <SidebarFooter>{sidebarFooter}</SidebarFooter>}
+        {collapsible === 'icon' && <SidebarRail />}
+      </Sidebar>
+      <SidebarInset
         className={cn(
-          'box-border h-full overflow-y-auto',
-          noPaddingContent ? 'p-0' : 'p-amino-32',
+          'overflow-y-auto',
+          !noPaddingContent && 'p-amino-32',
+          contentClassName,
         )}
       >
-        {content}
-      </div>
-    </div>
-  </main>
-);
+        {children}
+      </SidebarInset>
+    </>
+  );
+
+  return (
+    <SidebarProvider
+      {...providerProps}
+      className={cn(
+        'relative h-screen overflow-hidden',
+        !!headerContent && 'flex-col',
+        className,
+      )}
+      /* Nothing to toggle when the sidebar can't collapse */
+      keyboardShortcut={collapsible === 'none' ? false : keyboardShortcut}
+      style={style}
+    >
+      {headerContent ? (
+        <>
+          <header
+            className="border-amino shadow-amino-base
+              z-(--amino-appbar-elevation) box-border flex
+              h-(--amino-appbar-height) shrink-0 border-b"
+          >
+            {headerContent}
+          </header>
+          <div className="flex min-h-0 flex-1">{shell}</div>
+        </>
+      ) : (
+        shell
+      )}
+      {aside}
+    </SidebarProvider>
+  );
+};

@@ -55,6 +55,7 @@ import './components/language-picker/AnimatedGlobe';
 import './components/language-picker/LanguageItem';
 import './components/language-picker/LanguagePicker';
 import './components/layout/Layout';
+import './components/layout/LayoutLegacy';
 import './components/layout/NavigationGroup';
 import './components/lightbox/LightBox';
 import './components/list-item/ListItem';

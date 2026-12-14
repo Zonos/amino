@@ -1,103 +1,121 @@
-import type { Meta, StoryFn } from '@storybook/react-webpack5';
+import type { Meta, StoryObj } from '@storybook/react-webpack5';
 
 import { Card } from 'src/components/card/Card';
-import { NavigationGroup as NavigationGroupStory } from 'src/components/layout/__stories__/NavigationGroup.stories';
-import { UserMenu } from 'src/components/layout/__stories__/UserMenu';
-import { Layout, type LayoutProps } from 'src/components/layout/Layout';
+import { Layout } from 'src/components/layout/Layout';
 import {
-  NavigationGroup,
-  NavigationItem,
-} from 'src/components/layout/NavigationGroup';
-import { HStack } from 'src/components/stack/HStack';
+  SidebarGroup,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+} from 'src/components/ui/sidebar';
+import { BoxesIcon } from 'src/icons/BoxesIcon';
+import { ChartIcon } from 'src/icons/ChartIcon';
 import { ZonosIcon } from 'src/icons/custom/logo/ZonosIcon';
+import { HomeIcon } from 'src/icons/HomeIcon';
+import { SettingsIcon } from 'src/icons/SettingsIcon';
+import { UserIcon } from 'src/icons/UserIcon';
 
-const LayoutMeta: Meta = {
-  argTypes: {
-    content: {
-      table: {
-        disable: true,
-      },
-    },
-    footer: {
-      table: {
-        disable: true,
-      },
-    },
-    headerContent: {
-      table: {
-        disable: true,
-      },
-    },
-    logoSidebar: {
-      description: 'Want to have logo on sidebar or not',
-      mapping: {
-        'Has Logo Sidebar': <ZonosIcon size={110} />,
-        'No Logo Sidebar': null,
-      },
-      options: ['No Logo Sidebar', 'Has Logo Sidebar'],
-    },
-    searchInput: {
-      mapping: {
-        'Has Search Input': {
-          onChange: () => {},
-          value: '',
-        },
-        'No Search Input': null,
-      },
-      options: ['No Search Input', 'Has Search Input'],
-    },
-    sidebar: {
-      table: {
-        disable: true,
-      },
-    },
-  },
-  component: Layout,
-  parameters: {
-    docs: { source: { type: 'code' } },
-  },
-  subcomponents: {
-    NavigationGroup,
-    NavigationItem,
-  },
+type DemoArgs = {
+  /** Adds a full-width app bar above the sidebar and content. */
+  appBar: boolean;
+  collapsible: 'icon' | 'none';
+  defaultOpen: boolean;
 };
 
-export default LayoutMeta;
+const items = [
+  { icon: <HomeIcon />, label: 'Home' },
+  { icon: <BoxesIcon />, label: 'Orders' },
+  { icon: <ChartIcon />, label: 'Reports' },
+  { icon: <SettingsIcon />, label: 'Settings' },
+];
 
-const Template: StoryFn<LayoutProps> = ({
-  content,
-  headerContent,
-  logoSidebar,
-}: LayoutProps) => (
+const LayoutDemo = ({ appBar, collapsible, defaultOpen }: DemoArgs) => (
   <Layout
-    content={content}
-    footer={<UserMenu />}
-    headerContent={headerContent}
-    logoSidebar={logoSidebar}
-    sidebar={<NavigationGroupStory />}
-  />
+    collapsible={collapsible}
+    cookiePrefix={false}
+    defaultOpen={defaultOpen}
+    headerContent={
+      appBar ? (
+        <div className="px-amino-24 flex items-center">
+          <ZonosIcon size={110} />
+        </div>
+      ) : undefined
+    }
+    sidebar={
+      <SidebarGroup>
+        <SidebarMenu>
+          {items.map((item, index) => (
+            <SidebarMenuItem key={item.label}>
+              <SidebarMenuButton isActive={index === 0} tooltip={item.label}>
+                {item.icon}
+                <span>{item.label}</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          ))}
+        </SidebarMenu>
+      </SidebarGroup>
+    }
+    sidebarFooter={
+      <SidebarMenu>
+        <SidebarMenuItem>
+          <SidebarMenuButton tooltip="Jane Doe">
+            <UserIcon />
+            <span>Jane Doe</span>
+          </SidebarMenuButton>
+        </SidebarMenuItem>
+      </SidebarMenu>
+    }
+  >
+    <Card label="Content">
+      Drag the sidebar's edge to resize it, or press ⌘/Ctrl+B to collapse it to
+      icons.
+    </Card>
+  </Layout>
 );
 
-export const BasicLayout = Template.bind({});
-BasicLayout.args = {
-  content: (
-    <HStack>
-      <Card label="Content">Here is content description</Card>
-    </HStack>
-  ),
-  headerContent: (
-    <div className="gap-amino-24 px-amino-24 flex flex-row items-center">
-      <ZonosIcon size={110} />
-    </div>
-  ),
+const meta: Meta<DemoArgs> = {
+  argTypes: {
+    collapsible: {
+      control: 'inline-radio',
+      options: ['icon', 'none'],
+    },
+  },
+  args: {
+    appBar: false,
+    collapsible: 'icon',
+    defaultOpen: true,
+  },
+  component: LayoutDemo,
+  parameters: {
+    docs: {
+      description: {
+        component: `Shared app shell built from the \`ui/sidebar\` parts: a collapsible, resizable sidebar, an optional full-width app bar (\`headerContent\`), and a scrolling main area (\`children\`).
+
+Build \`sidebar\` from \`SidebarGroup\` and \`SidebarMenu*\`. \`sidebarHeader\` and \`sidebarFooter\` hold a logo and a user menu. \`aside\` renders after the main area for fixed right-hand panels; offset them with \`left: var(--sidebar-width-current)\`.
+
+The sidebar props (\`defaultOpen\`, \`open\`, \`defaultWidth\`, \`cookiePrefix\` and the rest) pass straight to \`SidebarProvider\`; see Sidebar. Replaces \`LayoutLegacy\`.`,
+      },
+      source: { type: 'code' },
+      story: { height: '520px', inline: false },
+    },
+    layout: 'fullscreen',
+  },
 };
 
-export const LayoutWithoutHeader = Template.bind({});
-LayoutWithoutHeader.args = {
-  content: (
-    <HStack>
-      <Card label="Content">Here is content description</Card>
-    </HStack>
-  ),
-  logoSidebar: <ZonosIcon size={110} />,
+export default meta;
+
+type Story = StoryObj<DemoArgs>;
+
+export const Default: Story = {};
+
+export const WithAppBar: Story = {
+  args: { appBar: true },
+};
+
+export const Collapsed: Story = {
+  args: { defaultOpen: false },
+};
+
+export const CollapsedWithAppBar: Story = {
+  args: { appBar: true, defaultOpen: false },
 };
