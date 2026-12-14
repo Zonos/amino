@@ -3,6 +3,8 @@ import React, { type ReactNode } from 'react';
 import { Checkbox } from 'src/components/checkbox/Checkbox';
 import { Skeleton } from 'src/components/skeleton/Skeleton';
 import { Text } from 'src/components/text/Text';
+import { ArrowDownIcon } from 'src/icons/ArrowDownIcon';
+import { ArrowUpIcon } from 'src/icons/ArrowUpIcon';
 import type { BaseProps } from 'src/types/BaseProps';
 import type { ReactComponent } from 'src/types/ReactComponent';
 import { cn } from 'src/utils/cn';
@@ -43,6 +45,12 @@ export type SimpleTableHeaderBaseProps = {
    */
   noPadding?: boolean;
   /**
+   * @default false
+   * Make the header a button that calls `sort.onSortChange` with this column's key.
+   * Has no effect unless the table's `sort` prop is set.
+   */
+  sortable?: boolean;
+  /**
    * Determines cell content wrapping method
    * @default 'nowrap'
    */
@@ -64,6 +72,20 @@ export type SimpleTableHeader<T extends object> = {
     renderCustom?: (value: T[Key], item: T) => React.ReactNode;
   } & SimpleTableHeaderBaseProps;
 }[keyof T extends React.Key ? keyof T : never];
+
+export type SimpleTableSortDirection = 'asc' | 'desc';
+
+export type SimpleTableSort<T extends object> = {
+  /** Key of the column the rows are sorted by, or null when unsorted */
+  activeKey: keyof T | null;
+  /** Direction of the active sort, shown as an arrow on the active header */
+  direction: SimpleTableSortDirection;
+  /**
+   * Called with the clicked column's key. The table holds no sort state: the caller decides
+   * the next key and direction (toggle, fixed per column, etc.) and sorts the items.
+   */
+  onSortChange: (key: keyof T) => void;
+};
 
 export type SimpleTableProps<T extends object> = BaseProps & {
   /**
@@ -166,6 +188,11 @@ export type SimpleTableProps<T extends object> = BaseProps & {
      */
     renderCustomRowCheckbox?: (item: T, index: number) => ReactNode;
   };
+  /**
+   * Controlled column sorting. Headers with `sortable: true` become buttons; the
+   * active one shows an arrow for `direction` and sets `aria-sort`.
+   */
+  sort?: SimpleTableSort<T>;
 };
 
 /**
@@ -287,8 +314,57 @@ export const SimpleTable = <T extends object>({
   selectable = {
     enabled: false,
   },
+  sort,
   style,
 }: SimpleTableProps<T>) => {
+  const renderHeaderLabel = (header: SimpleTableHeader<T>) => {
+    const label =
+      typeof header.name === 'string' ? (
+        <Text color="gray800" type="small-header">
+          {header.name}
+        </Text>
+      ) : (
+        header.name
+      );
+
+    if (!sort || !header.sortable) {
+      return label;
+    }
+
+    const isActive = sort.activeKey === header.key;
+    const ArrowIcon = sort.direction === 'asc' ? ArrowUpIcon : ArrowDownIcon;
+
+    return (
+      <button
+        className={cn(
+          'group gap-amino-4 inline-flex cursor-pointer items-center',
+          header.align === 'end' && 'flex-row-reverse',
+        )}
+        onClick={() => sort.onSortChange(header.key)}
+        type="button"
+      >
+        {label}
+        <ArrowIcon
+          className={cn(
+            'text-gray-800 transition-opacity',
+            isActive ? 'opacity-100' : 'opacity-0 group-hover:opacity-40',
+          )}
+          size={14}
+        />
+      </button>
+    );
+  };
+
+  const getAriaSort = (header: SimpleTableHeader<T>) => {
+    if (!sort || !header.sortable) {
+      return undefined;
+    }
+    if (sort.activeKey !== header.key) {
+      return 'none';
+    }
+    return sort.direction === 'asc' ? 'ascending' : 'descending';
+  };
+
   const renderRows = () => {
     if (loading) {
       return [...Array(loadingItems).keys()].map(n => (
@@ -425,18 +501,13 @@ export const SimpleTable = <T extends object>({
             {headers.map(header => (
               <th
                 key={header.key}
+                aria-sort={getAriaSort(header)}
                 className={cn(header.noPadding && 'p-0')}
                 style={{
                   textAlign: header.align || 'start',
                 }}
               >
-                {typeof header.name === 'string' ? (
-                  <Text color="gray800" type="small-header">
-                    {header.name}
-                  </Text>
-                ) : (
-                  header.name
-                )}
+                {renderHeaderLabel(header)}
               </th>
             ))}
             {collapsible.enabled && <th />}

@@ -13,6 +13,7 @@ import {
   SimpleTable,
   type SimpleTableHeader,
   type SimpleTableProps,
+  type SimpleTableSortDirection,
 } from 'src/components/simple-table/SimpleTable';
 import { Text } from 'src/components/text/Text';
 import { CheckmarkIcon } from 'src/icons/CheckmarkIcon';
@@ -202,6 +203,58 @@ const tableHeaders: SimpleTableHeader<DummyDataExtended>[] = [
     renderCustom: value => value || <Text color="gray400">N/A</Text>,
   },
 ];
+
+const SortableTable = () => {
+  const [sortKey, setSortKey] = useState<'age' | 'name'>('name');
+  const [direction, setDirection] = useState<SimpleTableSortDirection>('asc');
+
+  const sortedItems = [...items].sort((a, b) => {
+    const result =
+      sortKey === 'age' ? a.age - b.age : a.name.localeCompare(b.name);
+    return direction === 'asc' ? result : -result;
+  });
+
+  return (
+    <SimpleTable
+      headers={[
+        { key: 'name', name: 'Name', sortable: true },
+        { align: 'end', key: 'age', name: 'Age', sortable: true },
+        { key: 'vegan', name: 'Vegan', renderCustom: v => (v ? 'Yes' : 'No') },
+      ]}
+      items={sortedItems}
+      keyExtractor={item => String(item.id)}
+      sort={{
+        activeKey: sortKey,
+        direction,
+        onSortChange: key => {
+          if (key !== 'age' && key !== 'name') {
+            return;
+          }
+          setDirection(key === sortKey && direction === 'asc' ? 'desc' : 'asc');
+          setSortKey(key);
+        },
+      }}
+    />
+  );
+};
+
+export const Sortable: StoryObj = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const nameHeader = canvas.getByRole('columnheader', { name: /Name/ });
+    const ageHeader = canvas.getByRole('columnheader', { name: /Age/ });
+    expect(nameHeader).toHaveAttribute('aria-sort', 'ascending');
+    expect(ageHeader).toHaveAttribute('aria-sort', 'none');
+
+    await userEvent.click(canvas.getByRole('button', { name: /Age/ }));
+    expect(ageHeader).toHaveAttribute('aria-sort', 'ascending');
+    expect(nameHeader).toHaveAttribute('aria-sort', 'none');
+
+    await userEvent.click(canvas.getByRole('button', { name: /Age/ }));
+    expect(ageHeader).toHaveAttribute('aria-sort', 'descending');
+  },
+  render: () => <SortableTable />,
+};
 
 export const Basic: StoryObj = {
   play: async ({ canvasElement }) => {
