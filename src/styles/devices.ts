@@ -1,4 +1,5 @@
-const size = {
+/** Breakpoint widths behind `devices`. */
+export const deviceSizes = {
   desktop: '1300px',
   desktopMax: '1400px',
   desktopS: '1080px',
@@ -10,12 +11,12 @@ const size = {
 } as const;
 
 export const devices = {
-  desktop: `(max-width: ${size.desktop})`,
-  desktopMax: `(max-width: ${size.desktopMax})`,
-  desktopS: `(max-width: ${size.desktopS})`,
-  mobileL: `(max-width: ${size.mobileL})`,
-  mobileM: `(max-width: ${size.mobileM})`,
-  mobileS: `(max-width: ${size.mobileS})`,
-  tablet: `(max-width: ${size.tablet})`,
-  tabletS: `(max-width: ${size.tabletS})`,
+  desktop: `(max-width: ${deviceSizes.desktop})`,
+  desktopMax: `(max-width: ${deviceSizes.desktopMax})`,
+  desktopS: `(max-width: ${deviceSizes.desktopS})`,
+  mobileL: `(max-width: ${deviceSizes.mobileL})`,
+  mobileM: `(max-width: ${deviceSizes.mobileM})`,
+  mobileS: `(max-width: ${deviceSizes.mobileS})`,
+  tablet: `(max-width: ${deviceSizes.tablet})`,
+  tabletS: `(max-width: ${deviceSizes.tabletS})`,
 } as const;

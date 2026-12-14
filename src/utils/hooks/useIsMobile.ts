@@ -1,7 +1,12 @@
 import { useCallback, useSyncExternalStore } from 'react';
 
-/** Viewport width (px) below which `useIsMobile` reports `true`. */
-export const MOBILE_BREAKPOINT = 768;
+import { deviceSizes } from 'src/styles/devices';
+
+/**
+ * Viewport width (px) below which `useIsMobile` reports `true`: `tabletS`
+ * (768). Unlike `devices.tabletS`, a 768px viewport isn't mobile.
+ */
+export const MOBILE_BREAKPOINT = parseInt(deviceSizes.tabletS, 10);
 
 /**
  * Returns `true` while the viewport is narrower than `breakpoint`.
@@ -10,7 +15,7 @@ export const MOBILE_BREAKPOINT = 768;
  * `(max-width: breakpoint - 1px)` media query.
  *
  * @param breakpoint - Width in px at which the layout stops being mobile.
- * @default 768
+ * Defaults to `MOBILE_BREAKPOINT` (768).
  */
 export const useIsMobile = (breakpoint = MOBILE_BREAKPOINT): boolean => {
   const query = `(max-width: ${breakpoint - 1}px)`;

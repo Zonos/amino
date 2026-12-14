@@ -7,7 +7,7 @@
 export type GetCookieParams = {
   /**
    * Cookie string to read, in `document.cookie` format.
-   * @default document.cookie (an empty string on the server)
+   * @default getDocumentCookie()
    */
   cookieString?: string;
   name: string;
@@ -27,6 +27,21 @@ export type SetCookieParams = {
 export type DeleteCookieParams = Pick<SetCookieParams, 'name' | 'path'>;
 
 const isClientSide = typeof document !== 'undefined';
+
+/**
+ * Returns `document.cookie`, or an empty string on the server or where the
+ * browser blocks cookies (reading it throws a `SecurityError` in a sandboxed
+ * iframe without `allow-same-origin`).
+ */
+export const getDocumentCookie = (): string => {
+  if (!isClientSide) return '';
+
+  try {
+    return document.cookie;
+  } catch {
+    return '';
+  }
+};
 
 const decode = (value: string): string => {
   try {
@@ -50,7 +65,7 @@ const decode = (value: string): string => {
  * ```
  */
 export const getCookie = ({
-  cookieString = isClientSide ? document.cookie : '',
+  cookieString = getDocumentCookie(),
   name,
 }: GetCookieParams): string | undefined => {
   const key = `${encodeURIComponent(name)}=`;
@@ -62,9 +77,9 @@ export const getCookie = ({
 };
 
 /**
- * Sets a cookie in the browser; does nothing on the server. The name and value
- * are encoded, so neither can add cookie attributes, and `Secure` is added on
- * https pages.
+ * Sets a cookie in the browser; does nothing on the server or where the
+ * browser blocks cookies. The name and value are encoded, so neither can add
+ * cookie attributes, and `Secure` is added on https pages.
  */
 export const setCookie = ({
   maxAge,
@@ -83,10 +98,14 @@ export const setCookie = ({
       ? 'Secure'
       : null,
   ].filter(Boolean);
-  document.cookie = [
-    `${encodeURIComponent(name)}=${encodeURIComponent(String(value))}`,
-    ...attributes,
-  ].join('; ');
+  try {
+    document.cookie = [
+      `${encodeURIComponent(name)}=${encodeURIComponent(String(value))}`,
+      ...attributes,
+    ].join('; ');
+  } catch {
+    /* Blocked cookies; the value just isn't saved */
+  }
 };
 
 /** Deletes a cookie in the browser. Pass the `path` it was set with. */

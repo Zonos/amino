@@ -1,12 +1,16 @@
 import { clearCookies } from 'test-utils/clearCookies';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { deleteCookie, getCookie, setCookie } from 'src/utils/cookie';
+import {
+  deleteCookie,
+  getCookie,
+  getDocumentCookie,
+  setCookie,
+} from 'src/utils/cookie';
 
 describe('cookie', () => {
   afterEach(() => {
     clearCookies();
-    vi.restoreAllMocks();
   });
 
   it('reads a cookie from a given cookie string', () => {
@@ -33,18 +37,42 @@ describe('cookie', () => {
 
   it('writes the given attributes and Secure on https', () => {
     const writes: string[] = [];
-    vi.spyOn(document, 'cookie', 'set').mockImplementation(value => {
-      writes.push(value);
-    });
-    vi.spyOn(window, 'location', 'get').mockReturnValue({
+    const set = vi
+      .spyOn(document, 'cookie', 'set')
+      .mockImplementation(value => {
+        writes.push(value);
+      });
+    const location = vi.spyOn(window, 'location', 'get').mockReturnValue({
       ...window.location,
       protocol: 'https:',
     });
 
     setCookie({ maxAge: 60, name: 'n', sameSite: 'Strict', value: 'v' });
+    /* Accessor spies on document aren't undone by vi.restoreAllMocks */
+    set.mockRestore();
+    location.mockRestore();
 
     expect(writes).toEqual([
       'n=v; path=/; max-age=60; SameSite=Strict; Secure',
     ]);
+  });
+
+  it('reads nothing and skips writes when the browser blocks cookies', () => {
+    const blocked = () => {
+      throw new DOMException('Blocked', 'SecurityError');
+    };
+    const get = vi.spyOn(document, 'cookie', 'get').mockImplementation(blocked);
+    const set = vi.spyOn(document, 'cookie', 'set').mockImplementation(blocked);
+
+    try {
+      expect(getDocumentCookie()).toBe('');
+      expect(getCookie({ name: 'sidebar_state' })).toBeUndefined();
+      expect(() =>
+        setCookie({ name: 'sidebar_state', value: true }),
+      ).not.toThrow();
+    } finally {
+      get.mockRestore();
+      set.mockRestore();
+    }
   });
 });
