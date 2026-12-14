@@ -43,12 +43,12 @@ export type LayoutProps = BaseProps &
     /** Classes for the scrolling main area (`SidebarInset`). */
     contentClassName?: string;
     /**
-     * Full-width app bar above the sidebar and content. Left out, the sidebar
-     * runs the full height of the screen.
+     * App bar pinned to the top of the main area, beside the sidebar (e.g.
+     * breadcrumbs and page actions). It stays put while the content scrolls.
      */
     headerContent?: ReactNode;
     /**
-     * Removes the main area's padding.
+     * Removes the padding around `children`.
      * @default false
      */
     noPaddingContent?: boolean;
@@ -61,9 +61,10 @@ export type LayoutProps = BaseProps &
   };
 
 /**
- * Shared app shell: a collapsible, resizable sidebar, an optional full-width
- * app bar, and a scrolling main area. Built from the `ui/sidebar` parts, so
- * `useSidebar` and the sidebar CSS variables work anywhere inside it.
+ * Shared app shell: a collapsible, resizable sidebar and a scrolling main
+ * area with an optional app bar pinned to its top. Built from the
+ * `ui/sidebar` parts, so `useSidebar` and the sidebar CSS variables work
+ * anywhere inside it.
  *
  * @example
  * ```tsx
@@ -95,57 +96,32 @@ export const Layout = ({
   sidebarHeader,
   style,
   ...providerProps
-}: LayoutProps): ReactNode => {
-  const shell = (
-    <>
-      <Sidebar
-        className={cn(!!headerContent && 'top-(--amino-appbar-height) h-auto')}
-        collapsible={collapsible}
-      >
-        {!!sidebarHeader && <SidebarHeader>{sidebarHeader}</SidebarHeader>}
-        <SidebarContent>{sidebar}</SidebarContent>
-        {!!sidebarFooter && <SidebarFooter>{sidebarFooter}</SidebarFooter>}
-        {collapsible === 'icon' && <SidebarRail />}
-      </Sidebar>
-      <SidebarInset
-        className={cn(
-          'overflow-y-auto',
-          !noPaddingContent && 'p-amino-32',
-          contentClassName,
-        )}
-      >
-        {children}
-      </SidebarInset>
-    </>
-  );
-
-  return (
-    <SidebarProvider
-      {...providerProps}
-      className={cn(
-        'relative h-screen overflow-hidden',
-        !!headerContent && 'flex-col',
-        className,
+}: LayoutProps): ReactNode => (
+  <SidebarProvider
+    {...providerProps}
+    className={cn('relative h-screen overflow-hidden', className)}
+    /* Nothing to toggle when the sidebar can't collapse */
+    keyboardShortcut={collapsible === 'none' ? false : keyboardShortcut}
+    style={style}
+  >
+    <Sidebar collapsible={collapsible}>
+      {!!sidebarHeader && <SidebarHeader>{sidebarHeader}</SidebarHeader>}
+      <SidebarContent>{sidebar}</SidebarContent>
+      {!!sidebarFooter && <SidebarFooter>{sidebarFooter}</SidebarFooter>}
+      {collapsible === 'icon' && <SidebarRail />}
+    </Sidebar>
+    <SidebarInset className={cn('overflow-y-auto', contentClassName)}>
+      {!!headerContent && (
+        <header
+          className="border-amino-subtle px-amino-32 sticky top-0 z-5 flex h-16
+            shrink-0 items-center justify-between border-b
+            bg-(--amino-page-background)"
+        >
+          {headerContent}
+        </header>
       )}
-      /* Nothing to toggle when the sidebar can't collapse */
-      keyboardShortcut={collapsible === 'none' ? false : keyboardShortcut}
-      style={style}
-    >
-      {headerContent ? (
-        <>
-          <header
-            className="border-amino shadow-amino-base
-              z-(--amino-appbar-elevation) box-border flex
-              h-(--amino-appbar-height) shrink-0 border-b"
-          >
-            {headerContent}
-          </header>
-          <div className="flex min-h-0 flex-1">{shell}</div>
-        </>
-      ) : (
-        shell
-      )}
-      {aside}
-    </SidebarProvider>
-  );
-};
+      <div className={cn(!noPaddingContent && 'p-amino-32')}>{children}</div>
+    </SidebarInset>
+    {aside}
+  </SidebarProvider>
+);

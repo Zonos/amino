@@ -46,21 +46,18 @@ describe('Layout', () => {
     expect(onOpenChange).not.toHaveBeenCalled();
   });
 
-  it('starts the sidebar below the app bar when there is one', () => {
-    const { container, find } = renderLayout({ headerContent: 'App bar' });
-    expect(container.querySelector('header')?.textContent).toBe('App bar');
-    expect(find('sidebar-container')?.className).toContain(
-      'top-(--amino-appbar-height)',
-    );
+  it('pins the app bar to the top of the main area', () => {
+    const { find } = renderLayout({ headerContent: 'App bar' });
+    const header = find('sidebar-inset')?.querySelector('header');
+    expect(header?.textContent).toBe('App bar');
+    expect(header?.className).toContain('sticky');
   });
 
   it('pads the main area unless noPaddingContent is set', () => {
-    expect(renderLayout().find('sidebar-inset')?.className).toContain(
-      'p-amino-32',
-    );
+    const content = (props: Partial<LayoutProps> = {}) =>
+      renderLayout(props).find('sidebar-inset')?.lastElementChild?.className;
+    expect(content()).toContain('p-amino-32');
     cleanup();
-    expect(
-      renderLayout({ noPaddingContent: true }).find('sidebar-inset')?.className,
-    ).not.toContain('p-amino-32');
+    expect(content({ noPaddingContent: true })).not.toContain('p-amino-32');
   });
 });

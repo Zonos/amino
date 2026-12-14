@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-webpack5';
 
+import { Button } from 'src/components/button/Button';
 import { Card } from 'src/components/card/Card';
 import { Layout } from 'src/components/layout/Layout';
 import {
@@ -7,6 +8,7 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarTrigger,
 } from 'src/components/ui/sidebar';
 import { BoxesIcon } from 'src/icons/BoxesIcon';
 import { ChartIcon } from 'src/icons/ChartIcon';
@@ -16,7 +18,7 @@ import { SettingsIcon } from 'src/icons/SettingsIcon';
 import { UserIcon } from 'src/icons/UserIcon';
 
 type DemoArgs = {
-  /** Adds a full-width app bar above the sidebar and content. */
+  /** Adds an app bar pinned to the top of the main area. */
   appBar: boolean;
   collapsible: 'icon' | 'none';
   defaultOpen: boolean;
@@ -36,9 +38,14 @@ const LayoutDemo = ({ appBar, collapsible, defaultOpen }: DemoArgs) => (
     defaultOpen={defaultOpen}
     headerContent={
       appBar ? (
-        <div className="px-amino-24 flex items-center">
-          <ZonosIcon size={110} />
-        </div>
+        <>
+          <div className="gap-amino-8 flex items-center">
+            <SidebarTrigger />
+            <span className="text-amino-base text-gray-600">Orders /</span>
+            <span className="text-amino-base font-medium">All orders</span>
+          </div>
+          <Button variant="primary">Create order</Button>
+        </>
       ) : undefined
     }
     sidebar={
@@ -65,6 +72,13 @@ const LayoutDemo = ({ appBar, collapsible, defaultOpen }: DemoArgs) => (
         </SidebarMenuItem>
       </SidebarMenu>
     }
+    sidebarHeader={
+      <div
+        className="px-amino-8 py-amino-8 group-data-[collapsible=icon]:hidden"
+      >
+        <ZonosIcon size={110} />
+      </div>
+    }
   >
     <Card label="Content">
       Drag the sidebar's edge to resize it, or press ⌘/Ctrl+B to collapse it to
@@ -89,7 +103,7 @@ const meta: Meta<DemoArgs> = {
   parameters: {
     docs: {
       description: {
-        component: `Shared app shell built from the \`ui/sidebar\` parts: a collapsible, resizable sidebar, an optional full-width app bar (\`headerContent\`), and a scrolling main area (\`children\`).
+        component: `Shared app shell built from the \`ui/sidebar\` parts: a collapsible, resizable sidebar and a scrolling main area (\`children\`). \`headerContent\` is an app bar pinned to the top of the main area, beside the sidebar, for breadcrumbs and page actions.
 
 Build \`sidebar\` from \`SidebarGroup\` and \`SidebarMenu*\`. \`sidebarHeader\` and \`sidebarFooter\` hold a logo and a user menu. \`aside\` renders after the main area for fixed right-hand panels; offset them with \`left: var(--sidebar-width-current)\`.
 
