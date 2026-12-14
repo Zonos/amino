@@ -290,7 +290,7 @@ const SidebarProvider = React.forwardRef<HTMLDivElement, SidebarProviderProps>(
       }
       if (defaultWidth === undefined && saved.defaultWidth !== undefined) {
         _setWidth(saved.defaultWidth);
-        callbacksRef.current.onWidthChange?.(saved.defaultWidth);
+        callbacksRef.current.onWidthChange?.(clampWidth(saved.defaultWidth));
       }
       // Only on mount and when the inputs change, not when `open` does
       // oxlint-disable-next-line react-hooks/exhaustive-deps
@@ -325,6 +325,7 @@ const SidebarProvider = React.forwardRef<HTMLDivElement, SidebarProviderProps>(
       }
       const handleKeyDown = (event: KeyboardEvent) => {
         if (
+          typeof event.key === 'string' &&
           event.key.toLowerCase() === keyboardShortcut.toLowerCase() &&
           (event.metaKey || event.ctrlKey) &&
           !event.shiftKey &&
@@ -583,6 +584,7 @@ const SidebarRail = React.forwardRef<
     setOpen,
     setWidth,
     toggleSidebar,
+    width,
   } = useSidebar();
   const text = useSidebarText();
 
@@ -603,6 +605,7 @@ const SidebarRail = React.forwardRef<
     /* Screen x of the sidebar's outer edge, which stays put while resizing */
     const anchor = isRight !== isOffscreen ? bounds.right : bounds.left;
     const startX = event.clientX;
+    const startWidth = width;
     let isOpen = open;
     let dragging = false;
     let lastWidth: number | undefined;
@@ -649,6 +652,9 @@ const SidebarRail = React.forwardRef<
         setIsResizing(false);
         if (isOpen && lastWidth !== undefined) {
           commitWidth(lastWidth);
+        } else if (!isOpen) {
+          /* Collapsing passed through minWidth; re-expand at the width it had */
+          setWidth(startWidth);
         }
       } else if (upEvent.type === 'pointerup') {
         toggleSidebar();

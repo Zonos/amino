@@ -2,6 +2,7 @@ import { lazy, type ReactElement, type ReactNode } from 'react';
 
 import {
   appbarClassName,
+  getContentClassName,
   getLayoutHeight,
 } from 'src/components/layout/_layoutShared';
 import type { NavigationGroupProps } from 'src/components/layout/NavigationGroup';
@@ -207,14 +208,7 @@ export const Layout = ({ collapsible = false, ...props }: LayoutProps) => {
 
           <div className="box-border w-(--amino-sidebar-width)">{footer}</div>
         </nav>
-        <div
-          className={cn(
-            'box-border h-full overflow-y-auto',
-            noPaddingContent ? 'p-0' : 'p-amino-32',
-          )}
-        >
-          {content}
-        </div>
+        <div className={getContentClassName(noPaddingContent)}>{content}</div>
       </div>
     </main>
   );

@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 
 import {
   appbarClassName,
+  getContentClassName,
   getLayoutHeight,
 } from 'src/components/layout/_layoutShared';
 import type {
@@ -80,10 +81,20 @@ const RailTooltip = ({
     const show = (event: Event) => showFor(event);
     const hide = () => setTip(null);
 
-    /* An item already focused or hovered when the rail collapses */
+    /*
+     * An item already keyboard-focused or hovered when the rail collapses. A
+     * mouse click also leaves focus on its link, so focus counts only when
+     * it's visible and on an item; otherwise the tip would stay with the
+     * pointer gone.
+     */
     const { activeElement } = document;
+    const focused =
+      activeElement &&
+      container.contains(activeElement) &&
+      activeElement.matches(':focus-visible') &&
+      findItem({ target: activeElement, type: 'focusin' }, container);
     const hovered = [...container.querySelectorAll(':hover')].pop();
-    if (activeElement && container.contains(activeElement)) {
+    if (focused) {
       showFor({ target: activeElement, type: 'focusin' });
     } else if (hovered) {
       showFor({ target: hovered, type: 'pointerover' });
@@ -191,10 +202,7 @@ export const CollapsibleLayout = ({
           <RailTooltip containerRef={navRef} />
         </Sidebar>
         <SidebarInset
-          className={cn(
-            'box-border block h-full overflow-y-auto',
-            noPaddingContent ? 'p-0' : 'p-amino-32',
-          )}
+          className={cn('block', getContentClassName(noPaddingContent))}
         >
           {content}
         </SidebarInset>

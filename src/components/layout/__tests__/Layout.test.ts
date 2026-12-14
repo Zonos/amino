@@ -1,6 +1,7 @@
 import { createElement, Suspense, use } from 'react';
 
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
+import { clearCookies } from 'test-utils/clearCookies';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Layout, type LayoutProps } from 'src/components/layout/Layout';
@@ -35,15 +36,6 @@ const renderCollapsible = async (props: Partial<LayoutProps> = {}) => {
   return { ...view, query };
 };
 
-const clearCookies = () => {
-  document.cookie.split(';').forEach(part => {
-    const name = part.split('=')[0]?.trim();
-    if (name) {
-      document.cookie = `${name}=; path=/; max-age=0`;
-    }
-  });
-};
-
 describe('Layout', () => {
   beforeEach(() => {
     vi.stubGlobal(
@@ -60,6 +52,7 @@ describe('Layout', () => {
     cleanup();
     clearCookies();
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 
   it('renders the fixed sidebar without collapsible', () => {
@@ -131,11 +124,39 @@ describe('Layout', () => {
     const tooltip = () =>
       document.querySelector('[data-slot="sidebar-rail-tooltip"]');
 
+    /* jsdom never matches :focus-visible, so stand in for keyboard focus */
+    const matches = Element.prototype.matches;
+    vi.spyOn(Element.prototype, 'matches').mockImplementation(function (
+      this: Element,
+      selector: string,
+    ) {
+      return selector === ':focus-visible' || matches.call(this, selector);
+    });
+
     act(() => {
       getByText('Help').closest('a')!.focus();
       fireEvent.keyDown(window, { key: 'b', metaKey: true });
     });
     expect(tooltip()?.textContent).toBe('Help');
+  });
+
+  it('shows no tip on collapse for a link focused by a mouse click', async () => {
+    const { getByText } = await renderCollapsible({
+      collapsible: { cookiePrefix: false },
+      footer: createElement(
+        'a',
+        { href: '#help' },
+        createElement(NavigationItem, { content: 'Help' }),
+      ),
+    });
+
+    act(() => {
+      getByText('Help').closest('a')!.focus();
+      fireEvent.keyDown(window, { key: 'b', metaKey: true });
+    });
+    expect(
+      document.querySelector('[data-slot="sidebar-rail-tooltip"]'),
+    ).toBeNull();
   });
 
   it("leaves content suspensions to the app's Suspense boundary", async () => {
@@ -149,7 +170,10 @@ describe('Layout', () => {
           collapsible: { cookiePrefix: false },
           content: createElement(Suspends),
           footer: null,
-          sidebar: null,
+          sidebar: createElement(NavigationGroup, {
+            children: null,
+            content: createElement(NavigationItem, { content: 'Orders' }),
+          }),
         }),
       ),
     );

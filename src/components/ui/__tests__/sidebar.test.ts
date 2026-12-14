@@ -1,6 +1,7 @@
 import { createElement, type ReactNode } from 'react';
 
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
+import { clearCookies } from 'test-utils/clearCookies';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -15,6 +16,8 @@ import {
   type SidebarProviderProps,
   SidebarRail,
 } from 'src/components/ui/sidebar';
+
+import { theme } from '../../../../build-utils/css/constants/theme';
 
 /**
  * Written in `.ts` with `createElement` rather than `.tsx` because vitest only
@@ -72,17 +75,6 @@ const stubMatchMedia = (matches: boolean) =>
       }) as unknown as MediaQueryList,
   );
 
-const clearCookies = () => {
-  for (const name of [
-    'sidebar_state',
-    'sidebar_width',
-    'left_state',
-    'left_width',
-  ]) {
-    document.cookie = `${name}=; path=/; max-age=0`;
-  }
-};
-
 describe('Sidebar', () => {
   beforeEach(() => {
     stubMatchMedia(false);
@@ -137,6 +129,22 @@ describe('Sidebar', () => {
     expect(state()).toBe('expanded');
   });
 
+  it('keeps the pre-drag width when a drag collapses it', () => {
+    const { rail, state, width } = renderSidebar({ defaultWidth: 300 });
+
+    fireEvent.pointerDown(rail, { button: 0, clientX: 300 });
+    fireEvent.pointerMove(window, { clientX: 150 });
+    fireEvent.pointerMove(window, { clientX: 60 });
+    fireEvent.pointerUp(window, { clientX: 60 });
+
+    expect(state()).toBe('collapsed');
+    expect(width()).toBe('300px');
+  });
+
+  it('defaults to the theme sidebar width', () => {
+    expect(renderSidebar().width()).toBe(theme['sidebar-width']);
+  });
+
   it('measures from the outer edge of the sidebar container', () => {
     const { rail, width } = renderSidebar();
     const container = rail.closest('[data-slot="sidebar-container"]')!;
@@ -166,6 +174,23 @@ describe('Sidebar', () => {
     });
 
     expect(state()).toBe('collapsed');
+  });
+
+  it('ignores keydown events without a key, as Chrome autofill sends', () => {
+    const { state } = renderSidebar();
+
+    const event = new KeyboardEvent('keydown', { ctrlKey: true });
+    Object.defineProperty(event, 'key', { value: undefined });
+    const onError = vi.fn();
+    window.addEventListener('error', onError);
+    act(() => {
+      window.dispatchEvent(event);
+    });
+    window.removeEventListener('error', onError);
+
+    expect(onError).not.toHaveBeenCalled();
+
+    expect(state()).toBe('expanded');
   });
 
   it('ignores the shortcut with Shift or Alt', () => {
