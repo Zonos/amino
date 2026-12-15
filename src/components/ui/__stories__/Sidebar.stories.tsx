@@ -255,7 +255,7 @@ The sidebar panel is \`position: fixed\`: render floating cards and popovers out
 
 Drag \`SidebarRail\` (the sidebar's edge) to resize; dragging below half of \`minWidth\` collapses it, and a click toggles it.
 
-The open state and width are saved in the \`sidebar_state\` and \`sidebar_width\` cookies (rename with \`cookiePrefix\`, or \`false\` to save nothing). Restore them with \`<SidebarProvider {...getSidebarCookieState(document.cookie)}>\`. Cmd/Ctrl+B toggles; change or turn it off with \`keyboardShortcut\`.`,
+The open state and width are saved in the \`sidebar_state\` and \`sidebar_width\` cookies (rename with \`cookiePrefix\`, or \`false\` to save nothing). Restore them with \`<SidebarProvider {...getSidebarCookieState(getDocumentCookie())}>\`. Cmd/Ctrl+B toggles; change or turn it off with \`keyboardShortcut\`.`,
       },
       source: { type: 'code' },
       story: { height: '520px', inline: false },

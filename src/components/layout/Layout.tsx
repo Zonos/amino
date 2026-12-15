@@ -74,6 +74,8 @@ export type LayoutProps = BaseProps &
  * @example
  * ```tsx
  * // layout.tsx (server component)
+ * import { getSidebarCookieState } from '@zonos/amino/components/ui/sidebar-cookie';
+ *
  * const saved = getSidebarCookieState((await cookies()).toString());
  * return <AppShell {...saved}>{children}</AppShell>;
  *
@@ -101,10 +103,10 @@ export const Layout = ({
   className,
   collapsible = 'icon',
   contentClassName,
-  cookiePrefix,
   headerContent,
   keyboardShortcut,
   noPaddingContent = false,
+  onOpenChange,
   open,
   sidebar,
   sidebarFooter,
@@ -115,9 +117,9 @@ export const Layout = ({
   <SidebarProvider
     {...providerProps}
     className={cn('relative h-screen overflow-hidden', className)}
-    /* A sidebar that can't collapse stays open, whatever a cookie says */
-    cookiePrefix={collapsible === 'none' ? false : cookiePrefix}
+    /* A sidebar that can't collapse stays open, whatever a cookie or trigger says */
     keyboardShortcut={collapsible === 'none' ? false : keyboardShortcut}
+    onOpenChange={collapsible === 'none' ? undefined : onOpenChange}
     open={collapsible === 'none' ? true : open}
     style={style}
   >

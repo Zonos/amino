@@ -29,6 +29,12 @@ import {
 } from 'src/components/ui/collapsible';
 import { Input } from 'src/components/ui/input';
 import { Separator } from 'src/components/ui/separator';
+import {
+  getSidebarCookieState,
+  saveSidebarCookie,
+  SIDEBAR_COOKIE_MAX_AGE,
+  SIDEBAR_COOKIE_PREFIX,
+} from 'src/components/ui/sidebar-cookie';
 import { Skeleton } from 'src/components/ui/skeleton';
 import {
   Tooltip,
@@ -40,7 +46,7 @@ import { ChevronRightIcon } from 'src/icons/ChevronRightIcon';
 import { LeftPanelClosedIcon } from 'src/icons/LeftPanelClosedIcon';
 import { LeftPanelOpenIcon } from 'src/icons/LeftPanelOpenIcon';
 import { cn } from 'src/utils/cn';
-import { getCookie, getDocumentCookie, setCookie } from 'src/utils/cookie';
+import { getDocumentCookie } from 'src/utils/cookie';
 import { useIsMobile } from 'src/utils/hooks/useIsMobile';
 import { translateAminoText as translate } from 'src/utils/translations/__amino__/translateAminoText';
 import {
@@ -48,9 +54,6 @@ import {
   useCurrentLanguage,
 } from 'src/utils/translations/AminoTranslationStore';
 
-/** Default cookie prefix: the open state is `sidebar_state`, the width `sidebar_width`. */
-const SIDEBAR_COOKIE_PREFIX = 'sidebar';
-const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7;
 /** Default key that toggles the sidebar with Cmd (macOS) or Ctrl. */
 const SIDEBAR_KEYBOARD_SHORTCUT = 'b';
 
@@ -81,53 +84,6 @@ const SIDEBAR_PADDING = 'var(--amino-space-12)';
 /* A 32px menu button plus the padding on each side */
 const SIDEBAR_WIDTH_ICON =
   'calc(var(--amino-space-32) + 2 * var(--sidebar-padding))';
-
-/**
- * Reads the saved open state and width from a cookie string, for
- * `SidebarProvider`'s `defaultOpen` and `defaultWidth`. Values that are
- * missing or invalid come back `undefined`, so the provider's defaults apply.
- *
- * @example Client-rendered app
- * ```tsx
- * <SidebarProvider {...getSidebarCookieState(getDocumentCookie())}>
- * ```
- *
- * @example Next.js server component
- * ```tsx
- * const saved = getSidebarCookieState((await cookies()).toString());
- * ```
- */
-type SidebarCookieKey = 'state' | 'width';
-
-const sidebarCookieName = (prefix: string, key: SidebarCookieKey): string =>
-  `${prefix}_${key}`;
-
-const saveSidebarCookie = (
-  prefix: string,
-  key: SidebarCookieKey,
-  value: boolean | number,
-): void =>
-  setCookie({
-    maxAge: SIDEBAR_COOKIE_MAX_AGE,
-    name: sidebarCookieName(prefix, key),
-    value,
-  });
-
-const getSidebarCookieState = (
-  cookieString: string,
-  cookiePrefix: string = SIDEBAR_COOKIE_PREFIX,
-): Pick<SidebarProviderProps, 'defaultOpen' | 'defaultWidth'> => {
-  const read = (key: SidebarCookieKey) =>
-    getCookie({ cookieString, name: sidebarCookieName(cookiePrefix, key) });
-
-  const state = read('state');
-  const width = Number(read('width'));
-  return {
-    defaultOpen:
-      state === 'true' ? true : state === 'false' ? false : undefined,
-    defaultWidth: Number.isFinite(width) && width > 0 ? width : undefined,
-  };
-};
 
 const isEditableTarget = (target: EventTarget | null): boolean =>
   target instanceof HTMLElement &&

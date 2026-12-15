@@ -129,6 +129,7 @@ import './components/ui/select';
 import './components/ui/separator';
 import './components/ui/sheet';
 import './components/ui/sidebar';
+import './components/ui/sidebar-cookie';
 import './components/ui/skeleton';
 import './components/ui/sonner';
 import './components/ui/switch';
