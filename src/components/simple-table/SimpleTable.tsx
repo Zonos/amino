@@ -337,7 +337,8 @@ export const SimpleTable = <T extends object>({
     return (
       <button
         className={cn(
-          'group gap-amino-4 inline-flex cursor-pointer items-center',
+          // Baseline items keep the label on the plain headers' text line, even when the arrow comes first.
+          'group gap-amino-4 inline-flex cursor-pointer items-baseline',
           header.align === 'end' && 'flex-row-reverse',
         )}
         onClick={() => sort.onSortChange(header.key)}
@@ -346,7 +347,7 @@ export const SimpleTable = <T extends object>({
         {label}
         <ArrowIcon
           className={cn(
-            'text-gray-800 transition-opacity',
+            'self-center text-gray-800 transition-opacity',
             isActive ? 'opacity-100' : 'opacity-0 group-hover:opacity-40',
           )}
           size={14}
