@@ -37,10 +37,15 @@ describe('Layout', () => {
     expect(find('sidebar')?.dataset.collapsible).toBe('icon');
   });
 
-  it('has no rail or shortcut when collapsible is none', () => {
+  it('stays open with no rail or shortcut when collapsible is none', () => {
     const onOpenChange = vi.fn();
-    const { find } = renderLayout({ collapsible: 'none', onOpenChange });
+    const { find } = renderLayout({
+      collapsible: 'none',
+      defaultOpen: false,
+      onOpenChange,
+    });
     expect(find('sidebar-rail')).toBeNull();
+    expect(find('sidebar-wrapper')?.dataset.state).toBe('expanded');
 
     fireEvent.keyDown(window, { ctrlKey: true, key: 'b' });
     expect(onOpenChange).not.toHaveBeenCalled();

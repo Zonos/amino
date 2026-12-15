@@ -101,9 +101,11 @@ export const Layout = ({
   className,
   collapsible = 'icon',
   contentClassName,
+  cookiePrefix,
   headerContent,
   keyboardShortcut,
   noPaddingContent = false,
+  open,
   sidebar,
   sidebarFooter,
   sidebarHeader,
@@ -113,8 +115,10 @@ export const Layout = ({
   <SidebarProvider
     {...providerProps}
     className={cn('relative h-screen overflow-hidden', className)}
-    /* Nothing to toggle when the sidebar can't collapse */
+    /* A sidebar that can't collapse stays open, whatever a cookie says */
+    cookiePrefix={collapsible === 'none' ? false : cookiePrefix}
     keyboardShortcut={collapsible === 'none' ? false : keyboardShortcut}
+    open={collapsible === 'none' ? true : open}
     style={style}
   >
     <Sidebar collapsible={collapsible}>
@@ -123,7 +127,14 @@ export const Layout = ({
       {!!sidebarFooter && <SidebarFooter>{sidebarFooter}</SidebarFooter>}
       {collapsible === 'icon' && <SidebarRail />}
     </Sidebar>
-    <SidebarInset className={cn('overflow-y-auto', contentClassName)}>
+    <SidebarInset
+      className={cn(
+        'overflow-y-auto',
+        /* Focused controls scroll into view below the sticky app bar */
+        !!headerContent && 'scroll-pt-16',
+        contentClassName,
+      )}
+    >
       {!!headerContent && (
         <header
           className="border-amino-subtle px-amino-32 sticky top-0 z-5 flex h-16
