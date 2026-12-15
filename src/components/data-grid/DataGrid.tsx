@@ -1,6 +1,7 @@
 import { type ReactNode, useCallback, useMemo, useRef, useState } from 'react';
 
 import type { BaseProps } from 'src/types/BaseProps';
+import type { SortDirection } from 'src/types/SortDirection';
 import { cn } from 'src/utils/cn';
 
 /**
@@ -19,7 +20,7 @@ import { cn } from 'src/utils/cn';
  * thousands of rows, virtualization is the thing to add here first.
  */
 
-export type SortDirection = 'ASC' | 'DESC';
+export type { SortDirection };
 
 export type SortColumn = {
   readonly columnKey: string;
