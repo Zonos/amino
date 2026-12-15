@@ -4,6 +4,7 @@ import { Checkbox } from 'src/components/checkbox/Checkbox';
 import { Skeleton } from 'src/components/skeleton/Skeleton';
 import { Text } from 'src/components/text/Text';
 import { ArrowDownIcon } from 'src/icons/ArrowDownIcon';
+import { ArrowSwapIcon } from 'src/icons/ArrowSwapIcon';
 import { ArrowUpIcon } from 'src/icons/ArrowUpIcon';
 import type { BaseProps } from 'src/types/BaseProps';
 import type { ReactComponent } from 'src/types/ReactComponent';
@@ -337,21 +338,26 @@ export const SimpleTable = <T extends object>({
     return (
       <button
         className={cn(
-          // Baseline items keep the label on the plain headers' text line, even when the arrow comes first.
-          'group gap-amino-4 inline-flex cursor-pointer items-baseline',
+          // Fills the cell so the whole header sorts; baseline items keep the label on the plain headers' text line.
+          'group gap-amino-4 inline-flex w-full cursor-pointer items-baseline',
           header.align === 'end' && 'flex-row-reverse',
+          header.align === 'center' && 'justify-center',
         )}
         onClick={() => sort.onSortChange(header.key)}
         type="button"
       >
         {label}
-        <ArrowIcon
-          className={cn(
-            'self-center text-gray-800 transition-opacity',
-            isActive ? 'opacity-100' : 'opacity-0 group-hover:opacity-40',
-          )}
-          size={14}
-        />
+        {isActive ? (
+          <ArrowIcon className="self-center text-gray-800" size={14} />
+        ) : (
+          // The caller picks the next direction, so an inactive column hints "sortable" without one.
+          <ArrowSwapIcon
+            className="rotate-90 self-center text-gray-800 opacity-0
+              transition-opacity group-hover:opacity-40
+              group-focus-visible:opacity-40"
+            size={14}
+          />
+        )}
       </button>
     );
   };
