@@ -13,7 +13,6 @@ import {
   SimpleTable,
   type SimpleTableHeader,
   type SimpleTableProps,
-  type SimpleTableSortDirection,
 } from 'src/components/simple-table/SimpleTable';
 import { Text } from 'src/components/text/Text';
 import { CheckmarkIcon } from 'src/icons/CheckmarkIcon';
@@ -22,6 +21,7 @@ import { type Flag, FlagIcon } from 'src/icons/flag-icon/FlagIcon';
 import { RemoveIcon } from 'src/icons/RemoveIcon';
 import { ThreeDotIcon } from 'src/icons/ThreeDotIcon';
 import { TrashCanDuotoneIcon } from 'src/icons/TrashCanDuotoneIcon';
+import type { SortDirection } from 'src/types/SortDirection';
 
 const meta: Meta = {
   component: SimpleTable,
@@ -206,12 +206,12 @@ const tableHeaders: SimpleTableHeader<DummyDataExtended>[] = [
 
 const SortableTable = () => {
   const [sortKey, setSortKey] = useState<'age' | 'name'>('name');
-  const [direction, setDirection] = useState<SimpleTableSortDirection>('asc');
+  const [direction, setDirection] = useState<SortDirection>('ASC');
 
   const sortedItems = [...items].sort((a, b) => {
     const result =
       sortKey === 'age' ? a.age - b.age : a.name.localeCompare(b.name);
-    return direction === 'asc' ? result : -result;
+    return direction === 'ASC' ? result : -result;
   });
 
   return (
@@ -230,7 +230,7 @@ const SortableTable = () => {
           if (key !== 'age' && key !== 'name') {
             return;
           }
-          setDirection(key === sortKey && direction === 'asc' ? 'desc' : 'asc');
+          setDirection(key === sortKey && direction === 'ASC' ? 'DESC' : 'ASC');
           setSortKey(key);
         },
       }}

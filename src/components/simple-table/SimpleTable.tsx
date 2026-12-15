@@ -8,6 +8,7 @@ import { ArrowSwapIcon } from 'src/icons/ArrowSwapIcon';
 import { ArrowUpIcon } from 'src/icons/ArrowUpIcon';
 import type { BaseProps } from 'src/types/BaseProps';
 import type { ReactComponent } from 'src/types/ReactComponent';
+import type { SortDirection } from 'src/types/SortDirection';
 import { cn } from 'src/utils/cn';
 
 import { SimpleTableRow } from './SimpleTableRow';
@@ -74,13 +75,11 @@ export type SimpleTableHeader<T extends object> = {
   } & SimpleTableHeaderBaseProps;
 }[keyof T extends React.Key ? keyof T : never];
 
-export type SimpleTableSortDirection = 'asc' | 'desc';
-
 export type SimpleTableSort<T extends object> = {
   /** Key of the column the rows are sorted by, or null when unsorted */
   activeKey: keyof T | null;
   /** Direction of the active sort, shown as an arrow on the active header */
-  direction: SimpleTableSortDirection;
+  direction: SortDirection;
   /**
    * Called with the clicked column's key. The table holds no sort state: the caller decides
    * the next key and direction (toggle, fixed per column, etc.) and sorts the items.
@@ -333,7 +332,7 @@ export const SimpleTable = <T extends object>({
     }
 
     const isActive = sort.activeKey === header.key;
-    const ArrowIcon = sort.direction === 'asc' ? ArrowUpIcon : ArrowDownIcon;
+    const ArrowIcon = sort.direction === 'ASC' ? ArrowUpIcon : ArrowDownIcon;
 
     return (
       <button
@@ -369,7 +368,7 @@ export const SimpleTable = <T extends object>({
     if (sort.activeKey !== header.key) {
       return 'none';
     }
-    return sort.direction === 'asc' ? 'ascending' : 'descending';
+    return sort.direction === 'ASC' ? 'ascending' : 'descending';
   };
 
   const renderRows = () => {
