@@ -1,5 +1,23 @@
 'use client';
 
+/*
+ * Based on shadcn/ui's sidebar (https://ui.shadcn.com/docs/components/sidebar),
+ * added with `npx shadcn add sidebar` (see components.json). Keep part names,
+ * props and data attributes in line with it so its docs apply and upstream
+ * changes can be diffed in.
+ *
+ * Amino changes, to keep when pulling an update:
+ * - Drag-to-resize on `SidebarRail`, with `width`/`setWidth`/`isResizing` on
+ *   the context and `defaultWidth`/`minWidth`/`maxWidth` on the provider
+ * - Cookie prefix and width cookie; the helpers live in `sidebar-cookie.ts`
+ *   so server code can import them
+ * - `keyboardShortcut` prop, and the shortcut ignores editable targets
+ * - Translated labels, amino icons and `--amino-*` tokens
+ * - `SidebarMenuCollapsible`, which shadcn doesn't have
+ * - No mobile `Sheet` (`openMobile`/`setOpenMobile`): small screens keep the
+ *   same sidebar, and `isMobile` is only reported on the context
+ */
+
 import {
   cloneElement,
   type ComponentProps,
