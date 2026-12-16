@@ -1,158 +1,159 @@
-import type { ReactElement, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
-import type { NavigationGroupProps } from 'src/components/layout/NavigationGroup';
-import { theme } from 'src/styles/constants/theme';
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarHeader,
+  SidebarInset,
+  SidebarProvider,
+  type SidebarProviderProps,
+  SidebarRail,
+} from 'src/components/ui/sidebar';
 import type { BaseProps } from 'src/types/BaseProps';
 import { cn } from 'src/utils/cn';
 
-export type LayoutProps = BaseProps & {
-  /**
-   * Main content to display in the layout's content area
-   */
-  content: ReactNode;
-  /**
-   * Content to display in the footer of the sidebar
-   * Typically contains user menu or authentication controls
-   */
-  footer: ReactNode;
-  /**
-   * Optional content for the header section above the main layout
-   * If not provided, the header section won't be rendered
-   */
-  headerContent?: ReactNode;
-  /**
-   * Optional logo to display at the top of the sidebar
-   */
-  logoSidebar?: ReactNode;
-  /**
-   * Whether to remove default padding from the content area
-   * @default false
-   */
-  noPaddingContent?: boolean;
-  /**
-   * Navigation elements to render in the sidebar
-   * Should be NavigationGroup or NavigationItem components
-   */
-  sidebar: ReactElement<NavigationGroupProps[] | NavigationGroupProps>;
-};
+export type LayoutProps = BaseProps &
+  Pick<
+    SidebarProviderProps,
+    | 'cookiePrefix'
+    | 'defaultOpen'
+    | 'defaultWidth'
+    | 'keyboardShortcut'
+    | 'maxWidth'
+    | 'minWidth'
+    | 'onOpenChange'
+    | 'onWidthChange'
+    | 'open'
+  > & {
+    /**
+     * Rendered after the main content, inside the sidebar provider, for fixed
+     * right-hand panels and floating cards. Offset them from the sidebar with
+     * `left: var(--sidebar-width-current)`.
+     */
+    aside?: ReactNode;
+    /** Page content, rendered in the scrolling main area. */
+    children: ReactNode;
+    /**
+     * `icon` collapses the sidebar to an icon rail and adds the resize rail;
+     * `none` keeps it expanded.
+     * @default 'icon'
+     */
+    collapsible?: 'icon' | 'none';
+    /** Classes for the scrolling main area (`SidebarInset`). */
+    contentClassName?: string;
+    /**
+     * App bar pinned to the top of the main area, beside the sidebar (e.g.
+     * breadcrumbs and page actions). It stays put while the content scrolls.
+     */
+    headerContent?: ReactNode;
+    /**
+     * Removes the padding around `children`.
+     * @default false
+     */
+    noPaddingContent?: boolean;
+    /** Navigation, rendered in `SidebarContent`. Build it from `SidebarGroup` and `SidebarMenu*`. */
+    sidebar: ReactNode;
+    /** Rendered in `SidebarFooter`, e.g. a user menu. */
+    sidebarFooter?: ReactNode;
+    /** Rendered in `SidebarHeader`, e.g. a logo. */
+    sidebarHeader?: ReactNode;
+  };
 
 /**
- * Layout component provides the main application layout structure with
- * configurable header, sidebar navigation, content area, and footer.
+ * Shared app shell: a collapsible, resizable sidebar and a scrolling main
+ * area with an optional app bar pinned to its top. Built from the
+ * `ui/sidebar` parts, so `useSidebar` and the sidebar CSS variables work
+ * anywhere inside it.
  *
- * @example Basic usage with header
- * ```tsx
- * <Layout
- *   headerContent={<div className="header">Header Content</div>}
- *   sidebar={<NavigationGroup content={<NavigationItem content="Home" />} />}
- *   content={<div className="content">Main content area</div>}
- *   footer={<div className="footer">Footer content</div>}
- * />
- * ```
+ * Render it from a client component: the sidebar parts use hooks, and the
+ * published build doesn't mark them `'use client'`. To restore the saved
+ * open state and width without a flash, read the cookie on the server and
+ * pass it down.
  *
- * @example Without header, with logo in sidebar
+ * @example
  * ```tsx
- * <Layout
- *   logoSidebar={<img src="logo.png" alt="Logo" />}
- *   sidebar={
- *     <>
- *       <NavigationItem content="Dashboard" icon={<DashboardIcon />} />
- *       <NavigationGroup
- *         content={<NavigationItem content="Settings" icon={<SettingsIcon />} />}
- *       >
- *         <NavigationItem content="Profile" />
- *         <NavigationItem content="Preferences" />
- *       </NavigationGroup>
- *     </>
- *   }
- *   content={<MainContent />}
- *   footer={<UserMenu />}
- * />
- * ```
+ * // layout.tsx (server component)
+ * import { getSidebarCookieState } from '@zonos/amino/components/ui/sidebar-cookie';
  *
- * @example With no content padding
- * ```tsx
- * <Layout
- *   noPaddingContent
- *   sidebar={<Navigation />}
- *   content={<FullWidthDashboard />}
- *   footer={<Footer />}
- * />
- * ```
+ * const saved = getSidebarCookieState((await cookies()).toString());
+ * return <AppShell {...saved}>{children}</AppShell>;
  *
- * @example With search in header
- * ```tsx
- * <Layout
- *   headerContent={
- *     <div className="header">
- *       <Logo />
- *       <Input
- *         placeholder="Search..."
- *         onChange={handleSearch}
- *         value={searchQuery}
- *       />
- *       <UserControls />
- *     </div>
- *   }
- *   sidebar={<SideNavigation />}
- *   content={<PageContent />}
- *   footer={<VersionInfo />}
- * />
+ * // AppShell.tsx
+ * 'use client';
+ * export const AppShell = ({ children, ...saved }: AppShellProps) => (
+ *   <Layout
+ *     {...saved}
+ *     headerContent={<AppBar />}
+ *     sidebar={
+ *       <SidebarGroup>
+ *         <SidebarMenu>…</SidebarMenu>
+ *       </SidebarGroup>
+ *     }
+ *     sidebarFooter={<UserMenu />}
+ *   >
+ *     {children}
+ *   </Layout>
+ * );
  * ```
  */
 export const Layout = ({
+  aside,
+  children,
   className,
-  content,
-  footer,
+  collapsible = 'icon',
+  contentClassName,
   headerContent,
-  logoSidebar,
-  noPaddingContent,
+  keyboardShortcut,
+  noPaddingContent = false,
+  onOpenChange,
+  open,
   sidebar,
+  sidebarFooter,
+  sidebarHeader,
   style,
-}: LayoutProps) => (
-  <main
-    className={cn('h-screen overflow-hidden', className)}
-    style={{
-      ...style,
-      '--amino-layout-height': headerContent
-        ? `calc(100vh - ${theme.appbarHeight})`
-        : '100vh',
-    }}
-  >
-    {!!headerContent && (
-      <header
-        className="border-amino shadow-amino-base sticky top-0
-          z-(--amino-appbar-elevation) box-border flex h-(--amino-appbar-height)
-          border-b"
-      >
-        {headerContent}
-      </header>
-    )}
-    <div
-      className="grid h-(--amino-layout-height)"
-      style={{
-        gridTemplateColumns: `${theme.sidebarWidth} 1fr`,
-      }}
+  ...providerProps
+}: LayoutProps): ReactNode => {
+  /* A sidebar that can't collapse stays open, whatever a cookie or trigger says */
+  const isFixedOpen = collapsible === 'none';
+  return (
+    <SidebarProvider
+      {...providerProps}
+      className={cn('relative h-svh overflow-hidden', className)}
+      keyboardShortcut={isFixedOpen ? false : keyboardShortcut}
+      onOpenChange={isFixedOpen ? undefined : onOpenChange}
+      open={isFixedOpen ? true : open}
+      style={style}
     >
-      <nav
-        className="border-amino-subtle bg-sidebar box-border grid h-screen
-          w-(--amino-sidebar-width) grid-rows-[1fr_auto] border-r"
-      >
-        <div className="p-amino-16 box-border h-full w-full overflow-y-auto">
-          {!!logoSidebar && <div className="mb-amino-24">{logoSidebar}</div>}
-          {sidebar}
-        </div>
-
-        <div className="box-border w-(--amino-sidebar-width)">{footer}</div>
-      </nav>
-      <div
+      <Sidebar collapsible={collapsible}>
+        {!!sidebarHeader && <SidebarHeader>{sidebarHeader}</SidebarHeader>}
+        <SidebarContent>{sidebar}</SidebarContent>
+        {!!sidebarFooter && <SidebarFooter>{sidebarFooter}</SidebarFooter>}
+        {collapsible === 'icon' && <SidebarRail />}
+      </Sidebar>
+      <SidebarInset
         className={cn(
-          'box-border h-full overflow-y-auto',
-          noPaddingContent ? 'p-0' : 'p-amino-32',
+          'overflow-y-auto',
+          /* Focused controls scroll into view below the sticky app bar; keep in step with its `h-16` */
+          !!headerContent && 'scroll-pt-16',
+          contentClassName,
         )}
       >
-        {content}
-      </div>
-    </div>
-  </main>
-);
+        {!!headerContent && (
+          <header
+            className="border-amino-subtle px-amino-32 sticky top-0 z-5 flex
+              h-16 shrink-0 items-center justify-between border-b
+              bg-(--amino-page-background)"
+          >
+            {headerContent}
+          </header>
+        )}
+        {/* Fills the space below the app bar, so `h-full` pages fill it too */}
+        <div className={cn('flex-1', !noPaddingContent && 'p-amino-32')}>
+          {children}
+        </div>
+      </SidebarInset>
+      {aside}
+    </SidebarProvider>
+  );
+};
