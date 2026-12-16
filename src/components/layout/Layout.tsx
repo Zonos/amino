@@ -113,44 +113,47 @@ export const Layout = ({
   sidebarHeader,
   style,
   ...providerProps
-}: LayoutProps): ReactNode => (
-  <SidebarProvider
-    {...providerProps}
-    className={cn('relative h-screen overflow-hidden', className)}
-    /* A sidebar that can't collapse stays open, whatever a cookie or trigger says */
-    keyboardShortcut={collapsible === 'none' ? false : keyboardShortcut}
-    onOpenChange={collapsible === 'none' ? undefined : onOpenChange}
-    open={collapsible === 'none' ? true : open}
-    style={style}
-  >
-    <Sidebar collapsible={collapsible}>
-      {!!sidebarHeader && <SidebarHeader>{sidebarHeader}</SidebarHeader>}
-      <SidebarContent>{sidebar}</SidebarContent>
-      {!!sidebarFooter && <SidebarFooter>{sidebarFooter}</SidebarFooter>}
-      {collapsible === 'icon' && <SidebarRail />}
-    </Sidebar>
-    <SidebarInset
-      className={cn(
-        'overflow-y-auto',
-        /* Focused controls scroll into view below the sticky app bar */
-        !!headerContent && 'scroll-pt-16',
-        contentClassName,
-      )}
+}: LayoutProps): ReactNode => {
+  /* A sidebar that can't collapse stays open, whatever a cookie or trigger says */
+  const isFixedOpen = collapsible === 'none';
+  return (
+    <SidebarProvider
+      {...providerProps}
+      className={cn('relative h-svh overflow-hidden', className)}
+      keyboardShortcut={isFixedOpen ? false : keyboardShortcut}
+      onOpenChange={isFixedOpen ? undefined : onOpenChange}
+      open={isFixedOpen ? true : open}
+      style={style}
     >
-      {!!headerContent && (
-        <header
-          className="border-amino-subtle px-amino-32 sticky top-0 z-5 flex h-16
-            shrink-0 items-center justify-between border-b
-            bg-(--amino-page-background)"
-        >
-          {headerContent}
-        </header>
-      )}
-      {/* Fills the space below the app bar, so `h-full` pages fill it too */}
-      <div className={cn('flex-1', !noPaddingContent && 'p-amino-32')}>
-        {children}
-      </div>
-    </SidebarInset>
-    {aside}
-  </SidebarProvider>
-);
+      <Sidebar collapsible={collapsible}>
+        {!!sidebarHeader && <SidebarHeader>{sidebarHeader}</SidebarHeader>}
+        <SidebarContent>{sidebar}</SidebarContent>
+        {!!sidebarFooter && <SidebarFooter>{sidebarFooter}</SidebarFooter>}
+        {collapsible === 'icon' && <SidebarRail />}
+      </Sidebar>
+      <SidebarInset
+        className={cn(
+          'overflow-y-auto',
+          /* Focused controls scroll into view below the sticky app bar; keep in step with its `h-16` */
+          !!headerContent && 'scroll-pt-16',
+          contentClassName,
+        )}
+      >
+        {!!headerContent && (
+          <header
+            className="border-amino-subtle px-amino-32 sticky top-0 z-5 flex
+              h-16 shrink-0 items-center justify-between border-b
+              bg-(--amino-page-background)"
+          >
+            {headerContent}
+          </header>
+        )}
+        {/* Fills the space below the app bar, so `h-full` pages fill it too */}
+        <div className={cn('flex-1', !noPaddingContent && 'p-amino-32')}>
+          {children}
+        </div>
+      </SidebarInset>
+      {aside}
+    </SidebarProvider>
+  );
+};

@@ -5,6 +5,7 @@ import { stubMatchMedia } from 'test-utils/stubMatchMedia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Layout, type LayoutProps } from 'src/components/layout/Layout';
+import { SidebarTrigger } from 'src/components/ui/sidebar';
 
 /* `.ts` with `createElement`: vitest only collects `**\/*.test.ts` */
 const renderLayout = (props: Partial<LayoutProps> = {}) => {
@@ -49,6 +50,23 @@ describe('Layout', () => {
 
     fireEvent.keyDown(window, { ctrlKey: true, key: 'b' });
     expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it("doesn't save a collapsed state from a trigger when collapsible is none", () => {
+    const { container } = render(
+      createElement(Layout, {
+        children: 'Page',
+        collapsible: 'none',
+        headerContent: createElement(SidebarTrigger),
+        sidebar: 'Nav',
+      }),
+    );
+    const trigger = container.querySelector<HTMLElement>(
+      '[data-slot="sidebar-trigger"]',
+    );
+    expect(trigger).not.toBeNull();
+    fireEvent.click(trigger as HTMLElement);
+    expect(document.cookie).not.toContain('sidebar_state');
   });
 
   it('pins the app bar to the top of the main area', () => {

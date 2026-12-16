@@ -248,6 +248,8 @@ const SidebarProvider = forwardRef<HTMLDivElement, SidebarProviderProps>(
     const open = openProp ?? _open;
     const setOpen = useCallback(
       (value: boolean | ((value: boolean) => boolean)) => {
+        /* A controlled `open` with no `onOpenChange` can't change: save nothing */
+        if (openProp !== undefined && !setOpenProp) return;
         const openState = typeof value === 'function' ? value(open) : value;
         /* `onOpenChange` alone still leaves the state here */
         if (openProp === undefined) {

@@ -78,8 +78,9 @@ export const getCookie = ({
 
 /**
  * Sets a cookie in the browser; does nothing on the server or where the
- * browser blocks cookies. The name and value are encoded, so neither can add
- * cookie attributes, and `Secure` is added on https pages.
+ * browser blocks cookies. The name and value are encoded and an unsafe `path`
+ * is refused, so none of them can add cookie attributes, and `Secure` is added
+ * on https pages.
  */
 export const setCookie = ({
   maxAge,
@@ -88,7 +89,10 @@ export const setCookie = ({
   sameSite = 'Lax',
   value,
 }: SetCookieParams): void => {
-  if (!isClientSide) return;
+  /* `;`, `,`, whitespace or control characters in `path` would add attributes */
+  const unsafePath =
+    /[;,\s]/.test(path) || [...path].some(char => char.charCodeAt(0) < 0x20);
+  if (!isClientSide || unsafePath) return;
 
   const attributes = [
     `path=${path}`,
