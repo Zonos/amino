@@ -37,6 +37,13 @@ export type SimpleTableHeaderBaseProps = {
    */
   disabledLink?: boolean;
   /**
+   * @default false
+   * Give this column the table's spare width. Its `width` is ignored and it takes
+   * whatever the other columns leave. Without one, spare width goes to unsized
+   * columns, or, when every column has a `width`, is shared in proportion to those widths.
+   */
+  fill?: boolean;
+  /**
    * @default 0
    * Minimum width of column in pixels
    */
@@ -290,6 +297,25 @@ export type SimpleTableProps<T extends object> = BaseProps & {
  * />
  * ```
  */
+/**
+ * Resolves each header's `<col>` percent. Spare width must land on a header column:
+ * left alone, auto layout hands it to the unsized selectable checkbox column.
+ */
+const getColumnWidths = <T extends object>(
+  headers: SimpleTableHeader<T>[],
+): (number | undefined)[] => {
+  const widths = headers.map(header =>
+    header.fill ? undefined : header.width,
+  );
+  const sized = widths.filter(width => width !== undefined);
+  const total = sized.reduce((sum, width) => sum + width, 0);
+
+  if (sized.length !== widths.length || total <= 0 || total >= 100) {
+    return widths;
+  }
+  return sized.map(width => (width / total) * 100);
+};
+
 export const SimpleTable = <T extends object>({
   bordered = false,
   className,
@@ -317,6 +343,8 @@ export const SimpleTable = <T extends object>({
   sort,
   style,
 }: SimpleTableProps<T>) => {
+  const columnWidths = getColumnWidths(headers);
+
   const renderHeaderLabel = (header: SimpleTableHeader<T>) => {
     const label =
       typeof header.name === 'string' ? (
@@ -376,7 +404,7 @@ export const SimpleTable = <T extends object>({
       return [...Array(loadingItems).keys()].map(n => (
         <tr key={n}>
           {selectable.enabled && (
-            <td className="p-amino-12 h-12">
+            <td className="p-amino-12 h-12 w-px whitespace-nowrap">
               <div>
                 <Skeleton key={n} height={loadingSkeletonHeight} />
               </div>
@@ -470,8 +498,8 @@ export const SimpleTable = <T extends object>({
         )}
       >
         <colgroup>
-          {!!selectable.onHeaderCheckboxChange && <col width={0} />}
-          {headers.map(header => (
+          {selectable.enabled && <col className="w-px" />}
+          {headers.map((header, index) => (
             <col
               key={header.key}
               style={{
@@ -481,7 +509,9 @@ export const SimpleTable = <T extends object>({
                     : undefined,
               }}
               width={
-                header.width !== undefined ? `${header.width}%` : undefined
+                columnWidths[index] !== undefined
+                  ? `${columnWidths[index]}%`
+                  : undefined
               }
             />
           ))}
@@ -489,19 +519,20 @@ export const SimpleTable = <T extends object>({
         </colgroup>
         <thead>
           <tr>
-            {!!selectable.onHeaderCheckboxChange && (
-              <th className="p-0">
-                {selectable.renderCustomHeaderCheckbox || (
-                  <Checkbox
-                    checked={
-                      (!loading && selectable.headerCheckboxValue) || false
-                    }
-                    className="p-amino-12 inline-flex"
-                    data-testid="amino--header-checkbox"
-                    disabled={loading}
-                    onChange={selectable.onHeaderCheckboxChange}
-                  />
-                )}
+            {selectable.enabled && (
+              <th className="w-px p-0 whitespace-nowrap">
+                {selectable.renderCustomHeaderCheckbox ||
+                  (!!selectable.onHeaderCheckboxChange && (
+                    <Checkbox
+                      checked={
+                        (!loading && selectable.headerCheckboxValue) || false
+                      }
+                      className="p-amino-12 inline-flex"
+                      data-testid="amino--header-checkbox"
+                      disabled={loading}
+                      onChange={selectable.onHeaderCheckboxChange}
+                    />
+                  ))}
               </th>
             )}
             {headers.map(header => (

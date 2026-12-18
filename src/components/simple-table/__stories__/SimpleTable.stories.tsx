@@ -452,6 +452,85 @@ export const Selectable: StoryObj<SimpleTableProps<object>> = {
   },
 };
 
+type WidthRow = { id: number; name: string; sku: string; status: string };
+
+const widthRows: WidthRow[] = [1, 2, 3].map(id => ({
+  id,
+  name: `Product ${id}`,
+  sku: `SKU-${id}00`,
+  status: 'Active',
+}));
+
+/** Percents add up to 60: the checkbox column must still shrink to its content. */
+const underHundredHeaders: SimpleTableHeader<WidthRow>[] = [
+  { key: 'name', name: 'Product', width: 30 },
+  { key: 'sku', name: 'SKU', width: 15 },
+  { key: 'status', name: 'Status', width: 15 },
+];
+
+const SelectableWidthTable = ({
+  headers,
+  testId,
+}: {
+  headers: SimpleTableHeader<WidthRow>[];
+  testId: string;
+}) => {
+  const [selected, setSelected] = useState<number[]>([]);
+
+  return (
+    <div data-testid={testId}>
+      <SimpleTable
+        headers={headers}
+        items={widthRows}
+        keyExtractor={item => `${testId}-${item.id}`}
+        selectable={{
+          anySelected: selected.length > 0,
+          enabled: true,
+          headerCheckboxValue: selected.length === widthRows.length,
+          isRowChecked: item => selected.includes(item.id),
+          onHeaderCheckboxChange: checked =>
+            setSelected(checked ? widthRows.map(row => row.id) : []),
+          onRowCheckboxChange: (checked, item) =>
+            setSelected(
+              checked
+                ? [...selected, item.id]
+                : selected.filter(id => id !== item.id),
+            ),
+        }}
+      />
+    </div>
+  );
+};
+
+export const SelectableColumnWidths: StoryObj = {
+  play: async ({ canvasElement, step }) => {
+    const canvas = within(canvasElement);
+
+    for (const testId of ['under-100', 'fill-column']) {
+      await step(`Checkbox column stays narrow: ${testId}`, async () => {
+        const table = canvas.getByTestId(testId);
+        const [headerCell] = table.querySelectorAll('thead th');
+        const [bodyCell] = table.querySelectorAll('tbody td');
+        expect(headerCell?.getBoundingClientRect().width).toBeLessThan(60);
+        expect(bodyCell?.getBoundingClientRect().width).toBeLessThan(60);
+      });
+    }
+  },
+  render: () => (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
+      <Text type="header">Widths sum to 60%: spare width is shared</Text>
+      <SelectableWidthTable headers={underHundredHeaders} testId="under-100" />
+      <Text type="header">Product has fill: it takes the spare width</Text>
+      <SelectableWidthTable
+        headers={underHundredHeaders.map(header =>
+          header.key === 'name' ? { ...header, fill: true } : header,
+        )}
+        testId="fill-column"
+      />
+    </div>
+  ),
+};
+
 const link = 'https://letmegooglethat.com';
 
 export const WithLink: StoryObj = {
