@@ -35,6 +35,7 @@ type SimpleTableRowProps<T extends object> = {
   headers: SimpleTableHeader<T>[];
   index: number;
   item: T;
+  layout: SimpleTableProps<T>['layout'];
   noHoverBackground: boolean;
   onRowClick?: (item: T) => void;
   onRowHover?: (item: T) => void;
@@ -66,6 +67,7 @@ export const SimpleTableRow = <T extends object>({
   headers,
   index,
   item,
+  layout,
   noHoverBackground,
   onRowClick,
   onRowHover,
@@ -89,9 +91,17 @@ export const SimpleTableRow = <T extends object>({
         },
       );
 
-      // If the cell has a child that should only show on hover, don't allow truncating
+      const fixed = layout === 'fixed';
+      const truncate =
+        header.textWrapMethod === 'truncate' ||
+        (fixed && !header.textWrapMethod);
+
+      // If the cell has a child that should only show on hover, don't allow truncating.
+      // Fixed layout already gives the cell its width, so it only needs to clip.
       const tdClassNames = cn(
-        header.textWrapMethod === 'truncate' &&
+        fixed && 'overflow-hidden',
+        !fixed &&
+          truncate &&
           !hasRowHoverShowChild &&
           `max-w-[var(--amino-cell-min-width)]
           min-w-[var(--amino-cell-min-width)] [&>:first-child]:overflow-hidden
@@ -122,7 +132,7 @@ export const SimpleTableRow = <T extends object>({
         return (
           <td className={tdClassNames} style={containerStyle}>
             <Tooltip
-              disabled={header.textWrapMethod !== 'truncate'}
+              disabled={!truncate}
               enterDelay={tooltipDelay}
               enterNextDelay={tooltipDelay}
               placement={tooltipPlacement}
@@ -147,7 +157,7 @@ export const SimpleTableRow = <T extends object>({
       return (
         <td className={tdClassNames} style={containerStyle}>
           <Tooltip
-            disabled={header.textWrapMethod !== 'truncate'}
+            disabled={!truncate}
             enterDelay={tooltipDelay}
             enterNextDelay={tooltipDelay}
             placement={tooltipPlacement}
