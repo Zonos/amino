@@ -38,7 +38,9 @@ export type SimpleTableHeaderBaseProps = {
   disabledLink?: boolean;
   /**
    * @default 0
-   * Minimum width of column in pixels
+   * Minimum width of column in pixels.
+   * With `layout="fixed"` (default 80 there), the table gets a `min-width` at which every
+   * column reaches its minimum: below it the table scrolls sideways instead of squeezing columns.
    */
   minWidth?: number;
   /**
@@ -54,11 +56,13 @@ export type SimpleTableHeaderBaseProps = {
   sortable?: boolean;
   /**
    * Determines cell content wrapping method
-   * @default 'nowrap'
+   * @default 'nowrap', or 'truncate' with `layout="fixed"`
    */
   textWrapMethod?: 'truncate' | 'normal' | 'nowrap';
   /**
-   * Width of column in percent
+   * Width of column in percent.
+   * With `layout="fixed"` it is a weight: columns share the table width in proportion,
+   * and columns without one split what the others leave.
    * @default undefined
    */
   width?: number;
@@ -127,6 +131,15 @@ export type SimpleTableProps<T extends object> = BaseProps & {
   items: T[];
   /** Adding unique list keys */
   keyExtractor: (item: T) => string;
+  /**
+   * How columns are sized.
+   * - `auto`: the browser sizes columns from their content; `width` is a hint.
+   * - `fixed`: columns ignore content. Header `width`s are weights over the table width,
+   *   the checkbox and collapse columns are a fixed size, cells truncate by default, and the
+   *   table scrolls sideways rather than shrink a column below its `minWidth`.
+   * @default 'auto'
+   */
+  layout?: 'auto' | 'fixed';
   /**
    * Render loading skeleton
    * @default false
@@ -290,6 +303,29 @@ export type SimpleTableProps<T extends object> = BaseProps & {
  * />
  * ```
  */
+const CHECKBOX_COLUMN_WIDTH = 40;
+const COLLAPSE_COLUMN_WIDTH = 48;
+const DEFAULT_FIXED_MIN_WIDTH = 80;
+
+/** Turns header `width` weights into percents that sum to 100 for `layout="fixed"`. */
+const getFixedColumnPercents = <T extends object>(
+  headers: SimpleTableHeader<T>[],
+): number[] => {
+  const sized = headers.flatMap(header =>
+    header.width !== undefined ? [header.width] : [],
+  );
+  const sizedTotal = sized.reduce((sum, width) => sum + width, 0);
+  const unsizedCount = headers.length - sized.length;
+  const unsizedWeight =
+    sizedTotal < 100
+      ? (100 - sizedTotal) / Math.max(unsizedCount, 1)
+      : sizedTotal / Math.max(sized.length, 1);
+  const weights = headers.map(header => header.width ?? unsizedWeight);
+  const total = weights.reduce((sum, weight) => sum + weight, 0) || 1;
+
+  return weights.map(weight => (weight / total) * 100);
+};
+
 export const SimpleTable = <T extends object>({
   bordered = false,
   className,
@@ -303,6 +339,7 @@ export const SimpleTable = <T extends object>({
   headers,
   items,
   keyExtractor,
+  layout = 'auto',
   loading = false,
   loadingItems = 10,
   loadingSkeletonHeight = 13,
@@ -317,6 +354,24 @@ export const SimpleTable = <T extends object>({
   sort,
   style,
 }: SimpleTableProps<T>) => {
+  const fixed = layout === 'fixed';
+  const fixedPercents = fixed ? getFixedColumnPercents(headers) : [];
+  // Smallest table width at which every column's share still reaches its minWidth.
+  const fixedMinWidth = fixed
+    ? Math.ceil(
+        Math.max(
+          0,
+          ...headers.map(
+            (header, index) =>
+              ((header.minWidth ?? DEFAULT_FIXED_MIN_WIDTH) * 100) /
+              (fixedPercents[index] || 100),
+          ),
+        ),
+      ) +
+      (selectable.enabled ? CHECKBOX_COLUMN_WIDTH : 0) +
+      (collapsible.enabled ? COLLAPSE_COLUMN_WIDTH : 0)
+    : undefined;
+
   const renderHeaderLabel = (header: SimpleTableHeader<T>) => {
     const label =
       typeof header.name === 'string' ? (
@@ -421,6 +476,7 @@ export const SimpleTable = <T extends object>({
           headers={headers}
           index={index}
           item={item}
+          layout={layout}
           noHoverBackground={noHoverBackground}
           onRowClick={onRowClick}
           onRowHover={onRowHover}
@@ -443,6 +499,9 @@ export const SimpleTable = <T extends object>({
         className={cn(
           `amino-simple-table text-amino-base h-fit w-full border-separate
           border-spacing-0`,
+          fixed &&
+            `table-fixed [&>thead>tr>th]:overflow-hidden
+            [&>thead>tr>th]:text-ellipsis`,
           '[&>tbody>tr]:h-12',
           `[&>thead>tr]:border-b-amino-subtle [&>thead>tr]:h-12
           [&>thead>tr]:border-b`,
@@ -468,40 +527,56 @@ export const SimpleTable = <T extends object>({
           headers.every(header => !header.name) &&
             '[&_thead]:hidden [&_thead]:max-h-0',
         )}
+        style={{ minWidth: fixedMinWidth }}
       >
         <colgroup>
-          {!!selectable.onHeaderCheckboxChange && <col width={0} />}
-          {headers.map(header => (
-            <col
-              key={header.key}
-              style={{
-                minWidth:
-                  header.minWidth !== undefined
-                    ? `${header.minWidth}px`
-                    : undefined,
-              }}
-              width={
-                header.width !== undefined ? `${header.width}%` : undefined
-              }
-            />
-          ))}
-          {collapsible.enabled && <col />}
+          {selectable.enabled &&
+            (fixed ? (
+              <col style={{ width: CHECKBOX_COLUMN_WIDTH }} />
+            ) : (
+              <col width={0} />
+            ))}
+          {headers.map((header, index) =>
+            fixed ? (
+              <col
+                key={header.key}
+                style={{ width: `${fixedPercents[index]}%` }}
+              />
+            ) : (
+              <col
+                key={header.key}
+                style={{
+                  minWidth:
+                    header.minWidth !== undefined
+                      ? `${header.minWidth}px`
+                      : undefined,
+                }}
+                width={
+                  header.width !== undefined ? `${header.width}%` : undefined
+                }
+              />
+            ),
+          )}
+          {collapsible.enabled && (
+            <col style={fixed ? { width: COLLAPSE_COLUMN_WIDTH } : undefined} />
+          )}
         </colgroup>
         <thead>
           <tr>
-            {!!selectable.onHeaderCheckboxChange && (
+            {selectable.enabled && (
               <th className="p-0">
-                {selectable.renderCustomHeaderCheckbox || (
-                  <Checkbox
-                    checked={
-                      (!loading && selectable.headerCheckboxValue) || false
-                    }
-                    className="p-amino-12 inline-flex"
-                    data-testid="amino--header-checkbox"
-                    disabled={loading}
-                    onChange={selectable.onHeaderCheckboxChange}
-                  />
-                )}
+                {selectable.renderCustomHeaderCheckbox ||
+                  (!!selectable.onHeaderCheckboxChange && (
+                    <Checkbox
+                      checked={
+                        (!loading && selectable.headerCheckboxValue) || false
+                      }
+                      className="p-amino-12 inline-flex"
+                      data-testid="amino--header-checkbox"
+                      disabled={loading}
+                      onChange={selectable.onHeaderCheckboxChange}
+                    />
+                  ))}
               </th>
             )}
             {headers.map(header => (
