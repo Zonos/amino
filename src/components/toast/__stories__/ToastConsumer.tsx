@@ -4,7 +4,7 @@ import { v4 as uuidv4 } from 'uuid';
 
 import { Button } from 'src/components/button/Button';
 import { Flex } from 'src/components/flex/Flex';
-import { Input } from 'src/components/input/Input';
+import { InputSimple } from 'src/components/input/input-simple/InputSimple';
 import { Select } from 'src/components/select/Select';
 import { VStack } from 'src/components/stack/VStack';
 import type { Direction } from 'src/components/toast/Toast';
@@ -143,13 +143,13 @@ export const ToastConsumer = () => {
             ]}
             value={dir}
           />
-          <Input
+          <InputSimple
             label="Horizonal Offset"
             onChange={v => setHorizontalOffset(v.target.value)}
             type="text"
             value={horizontalOffset}
           />
-          <Input
+          <InputSimple
             label="Vertical Offset"
             onChange={v => setVerticalOffset(v.target.value)}
             type="text"
@@ -174,7 +174,7 @@ export const ToastConsumer = () => {
             Display Custom
           </Button>
         </div>
-        <Input
+        <InputSimple
           label="Duration"
           onChange={e => setDuration(+e.target.value)}
           type="number"

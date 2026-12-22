@@ -6,7 +6,7 @@ import { Badge } from 'src/components/badge/Badge';
 import { Button } from 'src/components/button/Button';
 import { CoverSheet } from 'src/components/cover-sheet/CoverSheet';
 import { Dialog, type DialogProps } from 'src/components/dialog/Dialog';
-import { Input } from 'src/components/input/Input';
+import { InputSimple } from 'src/components/input/input-simple/InputSimple';
 
 const DialogMeta: Meta = {
   argTypes: {
@@ -266,7 +266,7 @@ export const WithInput = ({ height }: { height: number }) => {
         style={{ height: `${height}px` }}
         width={460}
       >
-        <Input
+        <InputSimple
           autoFocus
           onChange={e => setValue(e.target.value)}
           value={value}

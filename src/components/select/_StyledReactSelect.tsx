@@ -1,4 +1,10 @@
-import { type CSSProperties, type ReactNode, useMemo, useRef } from 'react';
+import {
+  type CSSProperties,
+  type ReactNode,
+  useId,
+  useMemo,
+  useRef,
+} from 'react';
 import { useInView } from 'react-intersection-observer';
 import type {
   ClearIndicatorProps,
@@ -15,6 +21,7 @@ import type {
 } from 'react-select';
 import ReactSelect, { components as RScomponents } from 'react-select';
 
+import { FieldLabel } from 'src/components/__amino__/FieldLabel';
 import { Checkbox } from 'src/components/checkbox/Checkbox';
 import {
   HelpText,
@@ -55,6 +62,7 @@ const getRadius = ($size?: Size) => {
 
 type AdditionalProps<Value> = {
   customOption?: (value: Value) => ReactNode;
+  error?: boolean;
   hasGroups?: boolean;
   icon?: ReactNode;
   label?: ReactNode;
@@ -273,6 +281,19 @@ export const CheckboxOptionComponent = <
   );
 };
 
+const getControlShadow = ({
+  error,
+  isFocused,
+}: {
+  error?: boolean;
+  isFocused: boolean;
+}): string => {
+  if (error) {
+    return isFocused ? theme.shadowRaisedErrorFocus : theme.shadowRaisedError;
+  }
+  return isFocused ? theme.shadowRaisedFocus : theme.shadowRaisedStandard;
+};
+
 const getMergedStyles = <
   V extends SelectValue,
   Option extends SelectOption<V>,
@@ -290,7 +311,7 @@ const getMergedStyles = <
   }),
   // container
   control: (provided, state) => {
-    const { size } = state.selectProps as (typeof state)['selectProps'] &
+    const { error, size } = state.selectProps as (typeof state)['selectProps'] &
       AdditionalProps<SelectOption['value']>;
     return {
       ...provided,
@@ -298,9 +319,7 @@ const getMergedStyles = <
       borderColor: 'unset',
       borderRadius: getRadius(size),
       borderWidth: 0,
-      boxShadow: state.isFocused
-        ? `${theme.shadowRaisedFocus}`
-        : `${theme.shadowRaisedStandard}`,
+      boxShadow: getControlShadow({ error, isFocused: state.isFocused }),
       color: theme.gray800,
       cursor: 'pointer',
       flexWrap: 'inherit',
@@ -441,6 +460,7 @@ export const StyledReactSelect = <
   hasGroups,
   helpText,
   icon,
+  inputId: inputIdProp,
   label,
   menuPosition = 'fixed',
   placeholder,
@@ -448,8 +468,11 @@ export const StyledReactSelect = <
   style,
   ...props
 }: StyledReactSelectProps<V, Option, IsMulti, Group>) => {
+  const generatedId = useId();
+  const inputId = inputIdProp || generatedId;
   const additionalProps: AdditionalProps<V> = {
     customOption,
+    error,
     hasGroups,
     icon,
     label,
@@ -482,18 +505,14 @@ export const StyledReactSelect = <
       className={cn(
         'relative',
         '[&_.react-select-control+div]:z-20',
-        '[&_.react-select-control.is-focused]:shadow-[var(--amino-shadow-raised-standard)]',
-        '[&_.react-select-control.is-focused:not(.menu-is-open)]:shadow-[var(--amino-shadow-raised-focus)]',
-        error && [
-          '[&_.has-label]:text-red-600',
-          '[&_.react-select-control]:shadow-[var(--amino-shadow-raised-error)]',
-          '[&_.react-select-control.is-focused:not(.menu-is-open)]:shadow-[var(--amino-shadow-raised-error-focus)]',
-        ],
+        error && '[&_.has-label]:text-red-600',
       )}
       data-testid={testId}
     >
       {label && (
-        <label className="text-amino-secondary mb-2 block">{label}</label>
+        <FieldLabel disabled={props.isDisabled} error={error} htmlFor={inputId}>
+          {label}
+        </FieldLabel>
       )}
       <ReactSelect<Option, IsMulti, Group>
         ref={selectElement}
@@ -509,6 +528,7 @@ export const StyledReactSelect = <
             ...components,
           } as SelectComponentsConfig<Option, IsMulti, Group>
         }
+        inputId={inputId}
         menuPosition={menuPosition}
         placeholder={placeholder || ''}
         styles={

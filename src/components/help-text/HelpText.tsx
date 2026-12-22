@@ -28,7 +28,7 @@ export type HelpTextProps = BaseProps & {
  *
  * @example Basic usage
  * ```tsx
- * <Input
+ * <InputSimple
  *   label="Email"
  *   value={email}
  *   onChange={handleEmailChange}
@@ -38,7 +38,7 @@ export type HelpTextProps = BaseProps & {
  *
  * @example Error state
  * ```tsx
- * <Input
+ * <InputSimple
  *   label="Password"
  *   type="password"
  *   value={password}
@@ -66,7 +66,7 @@ export type HelpTextProps = BaseProps & {
  *
  * @example Custom ReactNode content
  * ```tsx
- * <Input
+ * <InputSimple
  *   label="API Key"
  *   value={apiKey}
  *   onChange={handleApiKeyChange}
@@ -89,9 +89,14 @@ export const HelpText = ({
   withoutMargin = false,
 }: HelpTextProps) => {
   if (helpText) {
+    // leading-4 matches the caption text, so a taller line height inherited from
+    // the page doesn't push the text further from its field.
     if (error && typeof helpText === 'string') {
       return (
-        <div className={cn(!withoutMargin && 'mt-2', className)} style={style}>
+        <div
+          className={cn('leading-4', !withoutMargin && 'mt-1', className)}
+          style={style}
+        >
           <Text color="red600" type="caption">
             {helpText}
           </Text>
@@ -101,14 +106,19 @@ export const HelpText = ({
 
     if (typeof helpText === 'string') {
       return (
-        <div className={cn(!withoutMargin && 'mt-2', className)} style={style}>
-          <Text type="caption">{helpText}</Text>
+        <div
+          className={cn('leading-4', !withoutMargin && 'mt-1', className)}
+          style={style}
+        >
+          <Text color="textColorSecondary" type="caption">
+            {helpText}
+          </Text>
         </div>
       );
     }
 
     return (
-      <div className={cn(!withoutMargin && 'mt-2', className)} style={style}>
+      <div className={cn(!withoutMargin && 'mt-1', className)} style={style}>
         {helpText}
       </div>
     );

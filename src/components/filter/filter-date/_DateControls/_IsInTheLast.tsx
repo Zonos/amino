@@ -8,7 +8,7 @@ import {
   defaultDateFormat,
 } from 'src/components/filter/filter-date/DateControlsWrapper';
 import type { FilterDateLastRangeUnit } from 'src/components/filter/filter-date/filterDateReducer';
-import { Input } from 'src/components/input/Input';
+import { InputSimple } from 'src/components/input/input-simple/InputSimple';
 import { Select } from 'src/components/select/Select';
 import type { SelectOption } from 'src/types/SelectOption';
 import { translateAminoText as translate } from 'src/utils/translations/__amino__/translateAminoText';
@@ -99,7 +99,7 @@ export const IsInTheLast = ({
 
   return (
     <DateControlsWrapper>
-      <Input
+      <InputSimple
         min={1}
         onChange={ev => handleChangeCount(parseFloat(ev.target.value))}
         size="sm"

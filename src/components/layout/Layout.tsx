@@ -86,7 +86,7 @@ export type LayoutProps = BaseProps & {
  *   headerContent={
  *     <div className="header">
  *       <Logo />
- *       <Input
+ *       <InputSimple
  *         placeholder="Search..."
  *         onChange={handleSearch}
  *         value={searchQuery}

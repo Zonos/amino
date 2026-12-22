@@ -5,7 +5,7 @@ import type { Meta, StoryFn } from '@storybook/react-webpack5';
 import { Button } from 'src/components/button/Button';
 import { Card } from 'src/components/card/Card';
 import { BaseDialog } from 'src/components/dialog/BaseDialog';
-import { Input } from 'src/components/input/Input';
+import { InputSimple } from 'src/components/input/input-simple/InputSimple';
 import { Text } from 'src/components/text/Text';
 
 const DialogMeta: Meta = {
@@ -52,7 +52,7 @@ const ExampleInput = () => {
 
   return (
     <div style={{ padding: '10px' }}>
-      <Input
+      <InputSimple
         autoFocus
         label="What is your favorite color?"
         onChange={e => setValue(e.target.value)}

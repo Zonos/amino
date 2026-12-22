@@ -28,9 +28,9 @@ import { cn } from 'src/utils/cn';
  *
  * @example Form layout
  * <VStack spacing={12}>
- *   <Input label="Name" />
- *   <Input label="Email" />
- *   <Input label="Password" type="password" />
+ *   <InputSimple label="Name" />
+ *   <InputSimple label="Email" />
+ *   <InputSimple label="Password" type="password" />
  *   <Checkbox label="I agree to terms" />
  *   <Button variant="primary">Sign up</Button>
  * </VStack>

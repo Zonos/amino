@@ -4,7 +4,7 @@ import type { Meta } from '@storybook/react-webpack5';
 import { z } from 'zod';
 
 import { Button } from 'src/components/button/Button';
-import { Input } from 'src/components/input/Input';
+import { InputSimple } from 'src/components/input/input-simple/InputSimple';
 import { HStack } from 'src/components/stack/HStack';
 import { VStack } from 'src/components/stack/VStack';
 import { useStorage } from 'src/utils/hooks/useStorage';
@@ -69,7 +69,7 @@ export const Storage = () => {
       <div>
         Parsed Value: <pre>{JSON.stringify(value, null, 2)}</pre>
       </div>
-      <Input
+      <InputSimple
         onChange={e => setInput(e.target.value)}
         placeholder="Enter a JSON value to set"
         type="text"
