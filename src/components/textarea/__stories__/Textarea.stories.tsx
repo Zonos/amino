@@ -5,7 +5,7 @@ import { expect, userEvent, within } from 'storybook/test';
 
 import { Button } from 'src/components/button/Button';
 import { Flex } from 'src/components/flex/Flex';
-import { Input } from 'src/components/input/Input';
+import { InputSimple } from 'src/components/input/input-simple/InputSimple';
 import { Text } from 'src/components/text/Text';
 import { Textarea, type TextareaProps } from 'src/components/textarea/Textarea';
 import { Tooltip } from 'src/components/tooltip/Tooltip';
@@ -75,7 +75,7 @@ const Template: StoryFn<TextareaProps> = ({
             placeholder={placeholder}
             value=""
           />
-          <Input onChange={() => {}} value="" />
+          <InputSimple onChange={() => {}} value="" />
         </Flex>
       </div>
       <div>
@@ -90,7 +90,7 @@ const Template: StoryFn<TextareaProps> = ({
             onChange={e => setValue(e.target.value)}
             value={value}
           />
-          <Input
+          <InputSimple
             onChange={e => setValue(e.target.value)}
             value={value?.toString() || ''}
           />
@@ -109,7 +109,7 @@ const Template: StoryFn<TextareaProps> = ({
             onChange={() => {}}
             value=""
           />
-          <Input label={label} onChange={() => {}} value="" />
+          <InputSimple label={label} onChange={() => {}} value="" />
         </Flex>
       </div>
       <div>
@@ -125,7 +125,7 @@ const Template: StoryFn<TextareaProps> = ({
             placeholder={placeholder}
             value={longContent}
           />
-          <Input label={label} onChange={() => {}} value="" />
+          <InputSimple label={label} onChange={() => {}} value="" />
         </Flex>
       </div>
       <div>
@@ -141,7 +141,7 @@ const Template: StoryFn<TextareaProps> = ({
             placeholder={placeholder}
             value=""
           />
-          <Input
+          <InputSimple
             label={label}
             onChange={() => {}}
             placeholder={placeholder}
@@ -162,7 +162,7 @@ const Template: StoryFn<TextareaProps> = ({
             placeholder={placeholder}
             value={value}
           />
-          <Input
+          <InputSimple
             label={label}
             onChange={e => setValue(e.target.value)}
             value={value?.toString() || ''}
@@ -184,7 +184,7 @@ const Template: StoryFn<TextareaProps> = ({
             placeholder={placeholder}
             value={value}
           />
-          <Input
+          <InputSimple
             label={label}
             onChange={e => setValue(e.target.value)}
             value={value?.toString() || ''}
@@ -232,7 +232,7 @@ const Template: StoryFn<TextareaProps> = ({
             readOnly
             value={value}
           />
-          <Input
+          <InputSimple
             label={label}
             onChange={e => setValue(e.target.value)}
             value={value?.toString() || ''}
@@ -254,7 +254,7 @@ const Template: StoryFn<TextareaProps> = ({
             readOnly
             value={value}
           />
-          <Input
+          <InputSimple
             disabled
             label={label}
             onChange={e => setValue(e.target.value)}
@@ -311,7 +311,7 @@ ErrorState.args = {
   value: 'HS code for Brazil',
 };
 
-export const ClickPlacesCaret: StoryFn<TextareaProps> = props => {
+export const LabelFocusesTextarea: StoryFn<TextareaProps> = props => {
   const [value, setValue] = useState('HS code for Brazil');
   return (
     <Textarea
@@ -322,32 +322,12 @@ export const ClickPlacesCaret: StoryFn<TextareaProps> = props => {
     />
   );
 };
-ClickPlacesCaret.tags = ['tested'];
-ClickPlacesCaret.play = async ({ canvasElement }) => {
+LabelFocusesTextarea.tags = ['tested'];
+LabelFocusesTextarea.play = async ({ canvasElement }) => {
   const canvas = within(canvasElement);
-  const textarea = canvas.getByRole<HTMLTextAreaElement>('textbox');
 
-  // The decorative ::after overlay must be click-through: if it covers the
-  // field it becomes the click target, and the label's click handler then
-  // yanks the caret to the end of the value instead of leaving it where the
-  // user clicked.
-  const rect = textarea.getBoundingClientRect();
-  const hit = document.elementFromPoint(
-    rect.left + rect.width / 2,
-    rect.top + rect.height / 2,
-  );
-  expect(hit).toBe(textarea);
-
-  // Click what a real pointer would hit, then place the caret mid-text. If
-  // the overlay had captured the click, the label handler's deferred
-  // "move caret to end" would override this position on the next tick.
-  await userEvent.click(hit as HTMLElement);
-  textarea.setSelectionRange(7, 7);
-  await new Promise(resolve => {
-    setTimeout(resolve, 50);
-  });
-  expect(textarea.selectionStart).toBe(7);
-  expect(textarea.selectionStart).not.toBe(textarea.value.length);
+  await userEvent.click(canvas.getByText('Description'));
+  expect(canvas.getByRole('textbox', { name: 'Description' })).toHaveFocus();
 };
 
 export const LabelWithTooltip: StoryFn<TextareaProps> = props => {

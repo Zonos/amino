@@ -52,8 +52,8 @@ export type DialogProps = BaseDialogProps & {
  *   subtitle="Manage your personal information and preferences"
  * >
  *   <VStack spacing={16}>
- *     <Input label="Name" value={name} onChange={(e) => setName(e.target.value)} />
- *     <Input label="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
+ *     <InputSimple label="Name" value={name} onChange={(e) => setName(e.target.value)} />
+ *     <InputSimple label="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
  *   </VStack>
  * </Dialog>
  *

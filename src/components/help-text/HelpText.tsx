@@ -28,7 +28,7 @@ export type HelpTextProps = BaseProps & {
  *
  * @example Basic usage
  * ```tsx
- * <Input
+ * <InputSimple
  *   label="Email"
  *   value={email}
  *   onChange={handleEmailChange}
@@ -38,7 +38,7 @@ export type HelpTextProps = BaseProps & {
  *
  * @example Error state
  * ```tsx
- * <Input
+ * <InputSimple
  *   label="Password"
  *   type="password"
  *   value={password}
@@ -66,7 +66,7 @@ export type HelpTextProps = BaseProps & {
  *
  * @example Custom ReactNode content
  * ```tsx
- * <Input
+ * <InputSimple
  *   label="API Key"
  *   value={apiKey}
  *   onChange={handleApiKeyChange}

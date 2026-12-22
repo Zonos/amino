@@ -6,7 +6,7 @@ import { v4 } from 'uuid';
 import { Button } from 'src/components/button/Button';
 import { Card } from 'src/components/card/Card';
 import { Checkbox } from 'src/components/checkbox/Checkbox';
-import { Input } from 'src/components/input/Input';
+import { InputSimple } from 'src/components/input/input-simple/InputSimple';
 import { HSection, type HSectionProps } from 'src/components/section/HSection';
 import { VStack } from 'src/components/stack/VStack';
 import { Text } from 'src/components/text/Text';
@@ -42,14 +42,14 @@ const Template: StoryFn<HSectionProps> = (props: HSectionProps) => {
         }
       >
         <VStack>
-          <Input
+          <InputSimple
             label="No delay input"
             onChange={e => setInput(e.target.value)}
             value={input}
           />
 
           {renderDelay ? (
-            <Input
+            <InputSimple
               label="Delay input"
               onChange={e => setInput(e.target.value)}
               value={input}
@@ -126,7 +126,11 @@ export const VariableList = () => {
       />
       <Button onClick={() => setItems([])}>Clear</Button>
       <HSection collapsible={collapsible} label="Variable length list">
-        <Input label="No padding input" onChange={() => null} value="value" />
+        <InputSimple
+          label="No padding input"
+          onChange={() => null}
+          value="value"
+        />
         <VStack>
           {items.map((item, idx) => (
             <Card
@@ -134,7 +138,11 @@ export const VariableList = () => {
               actions={<Button onClick={() => removeItem(idx)}>Remove</Button>}
               label={item}
             >
-              <Input label="An input" onChange={() => null} value="value" />
+              <InputSimple
+                label="An input"
+                onChange={() => null}
+                value="value"
+              />
             </Card>
           ))}
           <Button onClick={() => addItem()}>Add item</Button>
@@ -152,7 +160,11 @@ export const VariableList = () => {
               actions={<Button onClick={() => removeItem(idx)}>Remove</Button>}
               label={item}
             >
-              <Input label="An input" onChange={() => null} value="value" />
+              <InputSimple
+                label="An input"
+                onChange={() => null}
+                value="value"
+              />
             </Card>
           ))}
           <Button onClick={() => addItem()}>Add item</Button>

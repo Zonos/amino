@@ -30,15 +30,18 @@ type InputType = {
 } & Omit<FloatLabelInputProps, 'onChange'> &
   HelpTextProps;
 
-export type InputProps = InputType &
+export type InputFloatingLabelProps = InputType &
   Omit<InputHTMLAttributes<HTMLInputElement>, keyof InputType>;
 
 /**
- * Input component that supports various input types with features like floating labels,
- * prefixes, suffixes, and different states (error, disabled, etc.).
+ * Input whose label sits inside the field and floats up on focus or when it has a value.
+ *
+ * Floating labels are no longer part of the standard Zonos design system. Use
+ * `InputSimple` by default, and only use this where a floating label is
+ * specifically needed.
  *
  * @example Basic text input
- * <Input
+ * <InputFloatingLabel
  *   label="Username"
  *   placeholder="Enter your username"
  *   onChange={e => setValue(e.target.value)}
@@ -46,7 +49,7 @@ export type InputProps = InputType &
  * />
  *
  * @example Password input
- * <Input
+ * <InputFloatingLabel
  *   type="password"
  *   label="Password"
  *   onChange={e => setValue(e.target.value)}
@@ -54,7 +57,7 @@ export type InputProps = InputType &
  * />
  *
  * @example Number input
- * <Input
+ * <InputFloatingLabel
  *   type="number"
  *   label="Age"
  *   onChange={e => setValue(e.target.valueAsNumber)}
@@ -62,7 +65,7 @@ export type InputProps = InputType &
  * />
  *
  * @example Date input
- * <Input
+ * <InputFloatingLabel
  *   type="date"
  *   label="Birth Date"
  *   onChange={e => setValue(e.target.value)}
@@ -70,7 +73,7 @@ export type InputProps = InputType &
  * />
  *
  * @example With help text
- * <Input
+ * <InputFloatingLabel
  *   label="Email"
  *   helpText="We'll never share your email"
  *   onChange={e => setValue(e.target.value)}
@@ -78,7 +81,7 @@ export type InputProps = InputType &
  * />
  *
  * @example With error state
- * <Input
+ * <InputFloatingLabel
  *   label="Username"
  *   error={true}
  *   helpText="Username is required"
@@ -87,7 +90,7 @@ export type InputProps = InputType &
  * />
  *
  * @example With prefix icon
- * <Input
+ * <InputFloatingLabel
  *   label="Search"
  *   prefix={<SearchIcon />}
  *   onChange={e => setValue(e.target.value)}
@@ -95,7 +98,7 @@ export type InputProps = InputType &
  * />
  *
  * @example With suffix
- * <Input
+ * <InputFloatingLabel
  *   label="Weight"
  *   suffix="kg"
  *   onChange={e => setValue(e.target.value)}
@@ -103,7 +106,7 @@ export type InputProps = InputType &
  * />
  *
  * @example Value prefix (for partial content)
- * <Input
+ * <InputFloatingLabel
  *   label="Phone"
  *   valuePrefix="+1"
  *   onChange={e => setValue(e.target.value)}
@@ -111,7 +114,7 @@ export type InputProps = InputType &
  * />
  *
  * @example Disabled state
- * <Input
+ * <InputFloatingLabel
  *   label="Username"
  *   disabled
  *   onChange={e => setValue(e.target.value)}
@@ -119,14 +122,14 @@ export type InputProps = InputType &
  * />
  *
  * @example Required field
- * <Input
+ * <InputFloatingLabel
  *   label="Email"
  *   required
  *   onChange={e => setValue(e.target.value)}
  *   value={value}
  * />
  */
-export const Input = ({
+export const InputFloatingLabel = ({
   autoFocus,
   className,
   disabled,
@@ -152,7 +155,7 @@ export const Input = ({
   valuePrefix,
   width,
   ...props
-}: InputProps) => {
+}: InputFloatingLabelProps) => {
   const renderInput = () => {
     switch (type) {
       case 'password':

@@ -48,7 +48,7 @@ import './components/flex/Flex';
 import './components/glow/GlowWrapper';
 import './components/help-text/HelpText';
 import './components/input/input-simple/InputSimple';
-import './components/input/Input';
+import './components/input/InputFloatingLabel';
 import './components/input/MultiInput';
 import './components/json-vision-viewer/JsonVisionViewer';
 import './components/language-picker/AnimatedGlobe';

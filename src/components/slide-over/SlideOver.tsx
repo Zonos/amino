@@ -40,8 +40,8 @@ export type SlideOverProps = BaseDialogProps & {
  *   onClose={() => setIsOpen(false)}
  * >
  *   <VStack spacing={16}>
- *     <Input label="Name" value={name} onChange={(e) => setName(e.target.value)} />
- *     <Input label="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
+ *     <InputSimple label="Name" value={name} onChange={(e) => setName(e.target.value)} />
+ *     <InputSimple label="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
  *   </VStack>
  * </SlideOver>
  *

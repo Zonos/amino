@@ -1,4 +1,10 @@
-import { type CSSProperties, type ReactNode, useMemo, useRef } from 'react';
+import {
+  type CSSProperties,
+  type ReactNode,
+  useId,
+  useMemo,
+  useRef,
+} from 'react';
 import { useInView } from 'react-intersection-observer';
 import type {
   ClearIndicatorProps,
@@ -15,6 +21,7 @@ import type {
 } from 'react-select';
 import ReactSelect, { components as RScomponents } from 'react-select';
 
+import { FieldLabel } from 'src/components/__amino__/FieldLabel';
 import { Checkbox } from 'src/components/checkbox/Checkbox';
 import {
   HelpText,
@@ -441,6 +448,7 @@ export const StyledReactSelect = <
   hasGroups,
   helpText,
   icon,
+  inputId: inputIdProp,
   label,
   menuPosition = 'fixed',
   placeholder,
@@ -448,6 +456,8 @@ export const StyledReactSelect = <
   style,
   ...props
 }: StyledReactSelectProps<V, Option, IsMulti, Group>) => {
+  const generatedId = useId();
+  const inputId = inputIdProp || generatedId;
   const additionalProps: AdditionalProps<V> = {
     customOption,
     hasGroups,
@@ -493,7 +503,9 @@ export const StyledReactSelect = <
       data-testid={testId}
     >
       {label && (
-        <label className="text-amino-secondary mb-2 block">{label}</label>
+        <FieldLabel disabled={props.isDisabled} error={error} htmlFor={inputId}>
+          {label}
+        </FieldLabel>
       )}
       <ReactSelect<Option, IsMulti, Group>
         ref={selectElement}
@@ -509,6 +521,7 @@ export const StyledReactSelect = <
             ...components,
           } as SelectComponentsConfig<Option, IsMulti, Group>
         }
+        inputId={inputId}
         menuPosition={menuPosition}
         placeholder={placeholder || ''}
         styles={

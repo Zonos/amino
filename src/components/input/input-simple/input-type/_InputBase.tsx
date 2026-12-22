@@ -8,6 +8,7 @@ import {
   useId,
 } from 'react';
 
+import { FieldLabel } from 'src/components/__amino__/FieldLabel';
 import type { HelpTextProps } from 'src/components/help-text/HelpText';
 import { theme } from 'src/styles/constants/theme';
 import type { BaseProps } from 'src/types/BaseProps';
@@ -142,16 +143,9 @@ export const InputBase = forwardRef<HTMLInputElement, InputBaseProps>(
     return (
       <div className="flex w-full flex-col">
         {label && (
-          <label
-            className={cn('mb-2 block flex-none', error && 'text-red-600')}
-            // The label doesn't wrap the input, so htmlFor is the only thing
-            // giving the input an accessible name — including when the label
-            // is markup or a component whose text can't be extracted.
-            htmlFor={id}
-            style={error ? undefined : { color: theme.textColorSecondary }}
-          >
+          <FieldLabel error={error} htmlFor={id}>
             {label}
-          </label>
+          </FieldLabel>
         )}
         <div
           className={cn(
