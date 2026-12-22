@@ -474,9 +474,13 @@ const underHundredHeaders: SimpleTableHeader<WidthRow>[] = [
 ];
 
 const SelectableWidthTable = ({
+  headers = underHundredHeaders,
+  layout = 'fixed',
   rows = widthRows,
   testId,
 }: {
+  headers?: SimpleTableHeader<WidthRow>[];
+  layout?: 'auto' | 'fixed';
   rows?: WidthRow[];
   testId: string;
 }) => {
@@ -485,10 +489,10 @@ const SelectableWidthTable = ({
   return (
     <div data-testid={testId}>
       <SimpleTable
-        headers={underHundredHeaders}
+        headers={headers}
         items={rows}
         keyExtractor={item => `${testId}-${item.id}`}
-        layout="fixed"
+        layout={layout}
         selectable={{
           anySelected: selected.length > 0,
           enabled: true,
@@ -512,7 +516,13 @@ export const SelectableColumnWidths: StoryObj = {
   play: async ({ canvasElement, step }) => {
     const canvas = within(canvasElement);
 
-    for (const testId of ['under-100', 'long-content', 'narrow']) {
+    for (const testId of [
+      'auto-under-100',
+      'auto-fill',
+      'under-100',
+      'long-content',
+      'narrow',
+    ]) {
       await step(`Checkbox column is 40px: ${testId}`, async () => {
         const table = canvas.getByTestId(testId);
         const [headerCell] = table.querySelectorAll('thead th');
@@ -534,6 +544,20 @@ export const SelectableColumnWidths: StoryObj = {
   },
   render: () => (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
+      <Text type="header">
+        layout=&quot;auto&quot;, widths sum to 60%: spare width is shared
+      </Text>
+      <SelectableWidthTable layout="auto" testId="auto-under-100" />
+      <Text type="header">
+        layout=&quot;auto&quot;, Product has fill: it takes the spare width
+      </Text>
+      <SelectableWidthTable
+        headers={underHundredHeaders.map(header =>
+          header.key === 'name' ? { ...header, fill: true } : header,
+        )}
+        layout="auto"
+        testId="auto-fill"
+      />
       <Text type="header">
         layout=&quot;fixed&quot;, widths sum to 60%: weights share the width
       </Text>

@@ -37,6 +37,13 @@ export type SimpleTableHeaderBaseProps = {
    */
   disabledLink?: boolean;
   /**
+   * @default false
+   * Give this column the table's spare width (`layout="auto"` only). Its `width` is ignored
+   * and it takes whatever the other columns leave. Without one, spare width goes to unsized
+   * columns, or, when every column has a `width`, is shared in proportion to those widths.
+   */
+  fill?: boolean;
+  /**
    * @default 0
    * Minimum width of column in pixels.
    * With `layout="fixed"` (default 80 there), the table gets a `min-width` at which every
@@ -326,6 +333,25 @@ const getFixedColumnPercents = <T extends object>(
   return weights.map(weight => (weight / total) * 100);
 };
 
+/**
+ * Resolves each header's `<col>` percent for `layout="auto"`. Spare width must land on a
+ * header column: left alone, auto layout hands it to the unsized selectable checkbox column.
+ */
+const getAutoColumnWidths = <T extends object>(
+  headers: SimpleTableHeader<T>[],
+): (number | undefined)[] => {
+  const widths = headers.map(header =>
+    header.fill ? undefined : header.width,
+  );
+  const sized = widths.filter(width => width !== undefined);
+  const total = sized.reduce((sum, width) => sum + width, 0);
+
+  if (sized.length !== widths.length || total <= 0 || total >= 100) {
+    return widths;
+  }
+  return sized.map(width => (width / total) * 100);
+};
+
 export const SimpleTable = <T extends object>({
   bordered = false,
   className,
@@ -356,6 +382,7 @@ export const SimpleTable = <T extends object>({
 }: SimpleTableProps<T>) => {
   const fixed = layout === 'fixed';
   const fixedPercents = fixed ? getFixedColumnPercents(headers) : [];
+  const autoWidths = fixed ? [] : getAutoColumnWidths(headers);
   // Smallest table width at which every column's share still reaches its minWidth.
   const fixedMinWidth = fixed
     ? Math.ceil(
@@ -431,7 +458,7 @@ export const SimpleTable = <T extends object>({
       return [...Array(loadingItems).keys()].map(n => (
         <tr key={n}>
           {selectable.enabled && (
-            <td className="p-amino-12 h-12">
+            <td className="p-amino-12 h-12 w-px whitespace-nowrap">
               <div>
                 <Skeleton key={n} height={loadingSkeletonHeight} />
               </div>
@@ -534,10 +561,11 @@ export const SimpleTable = <T extends object>({
             (fixed ? (
               <col style={{ width: CHECKBOX_COLUMN_WIDTH }} />
             ) : (
-              <col width={0} />
+              <col className="w-px" />
             ))}
-          {headers.map((header, index) =>
-            fixed ? (
+          {headers.map((header, index) => {
+            const autoWidth = autoWidths[index];
+            return fixed ? (
               <col
                 key={header.key}
                 style={{ width: `${fixedPercents[index]}%` }}
@@ -551,12 +579,10 @@ export const SimpleTable = <T extends object>({
                       ? `${header.minWidth}px`
                       : undefined,
                 }}
-                width={
-                  header.width !== undefined ? `${header.width}%` : undefined
-                }
+                width={autoWidth !== undefined ? `${autoWidth}%` : undefined}
               />
-            ),
-          )}
+            );
+          })}
           {collapsible.enabled && (
             <col style={fixed ? { width: COLLAPSE_COLUMN_WIDTH } : undefined} />
           )}
@@ -564,7 +590,7 @@ export const SimpleTable = <T extends object>({
         <thead>
           <tr>
             {selectable.enabled && (
-              <th className="p-0">
+              <th className="w-px p-0 whitespace-nowrap">
                 {selectable.renderCustomHeaderCheckbox ||
                   (!!selectable.onHeaderCheckboxChange && (
                     <Checkbox

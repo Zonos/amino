@@ -189,7 +189,7 @@ export const SimpleTableRow = <T extends object>({
   const renderRowContent = () => (
     <>
       {selectable?.enabled && (
-        <td ref={checkboxRef}>
+        <td ref={checkboxRef} className="w-px whitespace-nowrap">
           {selectable?.renderCustomRowCheckbox?.(item, index) || (
             <Checkbox
               checked={selectable?.isRowChecked?.(item, index) || false}
