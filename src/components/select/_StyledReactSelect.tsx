@@ -502,11 +502,7 @@ export const StyledReactSelect = <
   const mergedStyles = getMergedStyles(stylesProp);
   return (
     <div
-      className={cn(
-        'relative',
-        '[&_.react-select-control+div]:z-20',
-        error && '[&_.has-label]:text-red-600',
-      )}
+      className={cn('relative', '[&_.react-select-control+div]:z-20')}
       data-testid={testId}
     >
       {label && (
