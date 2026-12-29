@@ -32,8 +32,8 @@ export type InputProps = InputType &
   Omit<InputHTMLAttributes<HTMLInputElement>, keyof InputType>;
 
 /**
- * InputSimple is a streamlined version of the Input component without floating labels.
- * It supports various input types and states, with a simpler design compared to the standard Input.
+ * The standard Zonos input, with a regular label above the field. Use this by default.
+ * It supports various input types and states.
  *
  * @example Basic text input
  * <InputSimple

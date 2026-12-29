@@ -43,9 +43,9 @@ type Props = BaseProps & {
  *
  * @example Between form fields
  * <VStack>
- *   <Input label="First Name" />
+ *   <InputSimple label="First Name" />
  *   <Divider />
- *   <Input label="Last Name" />
+ *   <InputSimple label="Last Name" />
  * </VStack>
  *
  * @example In sidebar navigation

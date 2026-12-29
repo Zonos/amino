@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 
 import type { Meta } from '@storybook/react-webpack5';
 
-import { Input } from 'src/components/input/Input';
+import { InputSimple } from 'src/components/input/input-simple/InputSimple';
 import { VStack } from 'src/components/stack/VStack';
 import { flagIconsList } from 'src/icons/__stories__/FlagsList';
 import { FlagIcon, type FlagIconProps } from 'src/icons/flag-icon/FlagIcon';
@@ -62,7 +62,7 @@ export const Flags = ({ iconScale }: FlagIconProps) => {
 
   return (
     <VStack>
-      <Input
+      <InputSimple
         onChange={e => setFilter(e.target.value)}
         placeholder="Search..."
         size="lg"

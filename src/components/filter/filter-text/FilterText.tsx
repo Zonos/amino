@@ -5,7 +5,7 @@ import {
   type FilterApplyCallback,
   useFilterWrapper,
 } from 'src/components/filter/useFilterWrapper';
-import { Input } from 'src/components/input/Input';
+import { InputSimple } from 'src/components/input/input-simple/InputSimple';
 
 export type FilterTextProps = BaseFilterProps & {
   onChange: (value: string | null) => void;
@@ -101,7 +101,7 @@ export const FilterText = ({
   });
 
   return renderWrapper(
-    <Input
+    <InputSimple
       onChange={e => setEditingValue(e.target.value)}
       size="sm"
       type="text"

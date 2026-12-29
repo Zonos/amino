@@ -2,7 +2,10 @@ import { useState } from 'react';
 
 import type { Meta, StoryFn } from '@storybook/react-webpack5';
 
-import { Input, type InputProps } from 'src/components/input/Input';
+import {
+  InputFloatingLabel,
+  type InputFloatingLabelProps,
+} from 'src/components/input/InputFloatingLabel';
 import { HStack } from 'src/components/stack/HStack';
 import { VStack } from 'src/components/stack/VStack';
 import { Text } from 'src/components/text/Text';
@@ -32,39 +35,48 @@ const InputMeta: Meta = {
       options: ['No suffix', 'With text', 'With icon'],
     },
   },
-  component: Input,
+  component: InputFloatingLabel,
   parameters: {
     design: {
       type: 'figma',
       url: 'https://www.figma.com/file/WnKnmG7L3Q74hqPsw4rbEE/Amino-2.0?node-id=243%3A7661&mode=dev',
+    },
+    docs: {
+      description: {
+        component:
+          'Not part of the standard Zonos design system. Use `InputSimple` by default, and only use this where a floating label is specifically needed.',
+      },
     },
   },
 };
 
 export default InputMeta;
 
-const Template: StoryFn<InputProps> = ({ value: _value, ...props }) => {
+const Template: StoryFn<InputFloatingLabelProps> = ({
+  value: _value,
+  ...props
+}) => {
   const [value, setValue] = useState(_value);
   return (
     <VStack>
-      <Input
+      <InputFloatingLabel
         {...props}
         onChange={e => setValue(e.target.value)}
         value={value}
       />
-      <Input
+      <InputFloatingLabel
         {...props}
         onChange={e => setValue(e.target.value)}
         placeholder="Placeholder text"
         value=""
       />
-      <Input
+      <InputFloatingLabel
         {...props}
         disabled
         onChange={e => setValue(e.target.value)}
         value={value}
       />
-      <Input
+      <InputFloatingLabel
         {...props}
         label={undefined}
         onChange={e => setValue(e.target.value)}
@@ -97,20 +109,20 @@ NumberInput.args = {
   value: '123',
 };
 
-export const OnSameLine: StoryFn<InputProps> = ({ size }) => {
+export const OnSameLine: StoryFn<InputFloatingLabelProps> = ({ size }) => {
   const [value, setValue] = useState('');
   const [number, setNumber] = useState(0);
 
   return (
     <HStack>
-      <Input
+      <InputFloatingLabel
         label="Text"
         onChange={e => setValue(e.target.value)}
         size={size}
         type="text"
         value={value}
       />
-      <Input
+      <InputFloatingLabel
         label="Number"
         onChange={e => setNumber(e.target.valueAsNumber)}
         size={size}
@@ -205,7 +217,7 @@ Suffix.args = {
   suffix: <FlagIcon code="AI" iconScale="large" />,
 };
 
-export const DynamicErrorAndHelpText: StoryFn<InputProps> = ({
+export const DynamicErrorAndHelpText: StoryFn<InputFloatingLabelProps> = ({
   value: _value,
   ...props
 }) => {
@@ -213,7 +225,7 @@ export const DynamicErrorAndHelpText: StoryFn<InputProps> = ({
   const hasError = value?.length === 0;
   return (
     <VStack>
-      <Input
+      <InputFloatingLabel
         {...props}
         error={hasError}
         helpText={hasError ? 'This field is required' : 'Enter some stuff'}
@@ -227,7 +239,7 @@ export const DynamicErrorAndHelpText: StoryFn<InputProps> = ({
   );
 };
 
-export const LabelWithTooltip: StoryFn<InputProps> = ({
+export const LabelWithTooltip: StoryFn<InputFloatingLabelProps> = ({
   value: _value,
   ...props
 }) => {
@@ -243,20 +255,20 @@ export const LabelWithTooltip: StoryFn<InputProps> = ({
   );
   return (
     <VStack>
-      <Input
+      <InputFloatingLabel
         {...props}
         label={labelNode}
         onChange={e => setValue(e.target.value)}
         value={value}
       />
-      <Input
+      <InputFloatingLabel
         {...props}
         label={labelNode}
         onChange={e => setEmptyValue(e.target.value)}
         placeholder="Enter HS code"
         value={emptyValue}
       />
-      <Input
+      <InputFloatingLabel
         {...props}
         disabled
         label={labelNode}
@@ -270,12 +282,15 @@ LabelWithTooltip.args = {
   value: '9503.00',
 };
 
-export const Search: StoryFn<InputProps> = ({ value: _value, ...props }) => {
+export const Search: StoryFn<InputFloatingLabelProps> = ({
+  value: _value,
+  ...props
+}) => {
   const [value, setValue] = useState(_value);
 
   return (
     <VStack>
-      <Input
+      <InputFloatingLabel
         {...props}
         onChange={e => setValue(e.target.value)}
         placeholder="Search..."

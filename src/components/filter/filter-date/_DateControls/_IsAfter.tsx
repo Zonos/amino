@@ -8,7 +8,7 @@ import {
   defaultDateFormat,
   formatDate,
 } from 'src/components/filter/filter-date/DateControlsWrapper';
-import { Input } from 'src/components/input/Input';
+import { InputSimple } from 'src/components/input/input-simple/InputSimple';
 
 export const IsAfter = ({
   onChange,
@@ -42,7 +42,7 @@ export const IsAfter = ({
 
   return (
     <DateControlsWrapper>
-      <Input
+      <InputSimple
         onChange={ev => handleChange(ev.target.value)}
         size="sm"
         type="date"

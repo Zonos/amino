@@ -9,7 +9,7 @@ import {
   defaultDateFormat,
   formatDate,
 } from 'src/components/filter/filter-date/DateControlsWrapper';
-import { Input } from 'src/components/input/Input';
+import { InputSimple } from 'src/components/input/input-simple/InputSimple';
 import { Text } from 'src/components/text/Text';
 
 /** Inclusive */
@@ -64,7 +64,7 @@ export const IsBetween = ({
 
   return (
     <DateControlsWrapper>
-      <Input
+      <InputSimple
         onChange={ev => handleChangeDateBegin(ev.target.value)}
         size="sm"
         type="date"
@@ -73,7 +73,7 @@ export const IsBetween = ({
       <Text type="label">
         <Translate text="and --context: 'and' text falls between two dates" />
       </Text>
-      <Input
+      <InputSimple
         onChange={ev => handleChangeDateEnd(ev.target.value)}
         size="sm"
         type="date"

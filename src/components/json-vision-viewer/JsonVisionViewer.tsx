@@ -4,7 +4,7 @@ import clsx from 'clsx';
 
 import { Button } from 'src/components/button/Button';
 import { Flex } from 'src/components/flex/Flex';
-import { Input } from 'src/components/input/Input';
+import { InputSimple } from 'src/components/input/input-simple/InputSimple';
 import { Text } from 'src/components/text/Text';
 import { CheckmarkIcon } from 'src/icons/CheckmarkIcon';
 import { ChevronDownIcon } from 'src/icons/ChevronDownIcon';
@@ -2012,7 +2012,7 @@ export const JsonVisionViewer = ({
                   text-gray-500"
                 size={16}
               />
-              <Input
+              <InputSimple
                 className="[&>input]:pl-8"
                 inputRef={searchInputRef}
                 onChange={e => {

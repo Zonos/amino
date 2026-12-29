@@ -17,7 +17,7 @@ import {
   type FilterApplyCallback,
   useFilterWrapper,
 } from 'src/components/filter/useFilterWrapper';
-import { Input } from 'src/components/input/Input';
+import { InputSimple } from 'src/components/input/input-simple/InputSimple';
 import { Select } from 'src/components/select/Select';
 import { ArrowRightIcon } from 'src/icons/ArrowRightIcon';
 import type { SelectOption } from 'src/types/SelectOption';
@@ -344,7 +344,7 @@ export const FilterAmount = ({
           color="blue600"
           size={24}
         />
-        <Input
+        <InputSimple
           onChange={e => handleSetFirstValue(e.target.value)}
           size="md"
           type="number"
@@ -353,7 +353,7 @@ export const FilterAmount = ({
         {filterType === 'between' && (
           <>
             <Translate text="and --context: 'and' text falls between two numbers" />
-            <Input
+            <InputSimple
               onChange={e => setEditingAmountMax(e.target.value)}
               size="md"
               type="number"
