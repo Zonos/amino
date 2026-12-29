@@ -33,7 +33,7 @@ export const FieldLabel = ({
       disabled && 'opacity-disabled',
     )}
     htmlFor={htmlFor}
-    style={error ? undefined : { color: theme.textColorSecondary }}
+    style={error ? undefined : { color: theme.textColor }}
   >
     {children}
   </label>
